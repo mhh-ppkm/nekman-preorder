@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ayam Gepuk Nekman · Pre-Order</title>
+<meta name="description" content="Pre-order Nasi Ayam Gepuk Sambal Kacang Gajus dan Teh Tarik Nekman, Gerai MDK Alor Pongsu. Tempah sehari awal, ambil percuma atau hantar ikut jarak.">
+<meta name="theme-color" content="#c8321e">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nekman">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="brand"><img src="assets/logo.svg" alt="Ayam Gepuk Nekman" style="height:clamp(72px,12vw,96px);width:auto;display:block"><div><h1 class="sr">Ayam Gepuk Nekman</h1><small style="font-size:14px">Pre-order sehari awal<br>Gerai MDK Alor Pongsu</small><br><span class="modeTag hide" id="modeTag"></span></div></div>
+   <div class="userbar"><span id="who"></span><button class="btn" id="authBtn">Admin</button></div>
+  </div>
+  <nav role="tablist">
+   <button role="tab" data-tab="order" aria-selected="true">Tempah</button>
+   <button role="tab" data-tab="mine" aria-selected="false">Pesanan saya</button>
+   <button role="tab" data-tab="account" aria-selected="false" class="hide" id="tabAccount">Akaun</button>
+   <button role="tab" data-tab="admin" aria-selected="false" class="hide" id="tabAdmin">Admin</button>
+  </nav>
+ </div>
+</header>
+<div class="installBar hide" id="installBar" role="region" aria-label="Pasang apps">
+ <div class="wrap installIn"><img src="assets/icon-192.png" alt="" width="44" height="44"><div><b>Pasang apps Nekman</b><span class="note" id="installTxt">Buka terus dari skrin utama telefon, seperti apps biasa.</span></div>
+ <button class="btn" id="installBtn" type="button">Pasang</button><button class="btn alt" id="installX" type="button" aria-label="Tutup">✕</button></div>
+</div>
+<main>
+<section class="band" id="liveBand" style="padding-bottom:0"><div class="wrap">
+ <div class="live off" id="live"><span class="dot" aria-hidden="true"></span>
+  <div><b id="liveTitle" style="font-size:18px">Jualan di gerai hari ini</b><div class="note" id="liveSub">Menunggu kemas kini daripada kedai…</div><div class="meter"><i id="liveBar" style="width:0"></i></div></div>
+  <div class="big" id="liveBig">—<small>baki ayam</small></div>
+ </div>
+</div></section>
+<!-- ============ CUSTOMER ============ -->
+<section id="v-order" class="band">
+<div class="wrap promo">
+ <div class="ph"><img src="assets/ayam.jpg" alt="Nasi Ayam Gepuk Sambal Kacang Gajus dengan sambal, ulam dan kicap manis"></div>
+ <div class="txt">
+  <h1>Nasi Ayam Gepuk Sambal Kacang Gajus</h1>
+  <p>Ayam goreng garing, digepuk bersama sambal merah dan sambal kacang gajus, dihidang dengan nasi putih, kobis, timun dan salad. Lengkapkan dengan Teh Tarik Nekman dalam botol, sejuk dari ais.</p>
+  <div class="price"><span>Ayam Gepuk RM12</span><span class="g">Set + Teh Nekman RM15</span></div>
+  <div class="duo">
+   <div class="teh"><img src="assets/teh.jpg" alt="Botol Teh Tarik Nekman dalam ais"></div>
+   <div><p><b>Tempah hari ini, makan esok.</b> Pre-order dibuka sehari awal dengan bayaran QR. Ambil sendiri percuma, atau kami hantar ikut jarak dari Gerai MDK Alor Pongsu.</p><a class="btn big" href="#menu" id="goMenu">Tempah sekarang</a></div>
+  </div>
+ </div>
+</div>
+<div class="wrap grid2">
+ <div>
+  <div class="card">
+   <h2>Pilih menu</h2>
+   <p class="note" id="cutNote">Tempahan dibuat hari ini, dihantar esok.</p>
+   <div class="menu" id="menu"></div>
+   <h3 style="margin-top:8px">Jenis tempahan</h3>
+   <div class="seg" id="otype" style="margin-top:8px"><button aria-pressed="true" data-v="pre">Pre-order (dibuka sehari awal)</button><button aria-pressed="false" data-v="live" id="liveBtn">Hari ini · sesi live</button></div>
+   <p class="note" id="otypeNote"></p>
+   <h3 style="margin-top:14px">Cara terima</h3>
+   <div class="seg" id="method" style="margin-top:8px"><button aria-pressed="false" data-v="delivery" id="delBtn">Penghantaran</button><button aria-pressed="true" data-v="pickup">Ambil sendiri (percuma)</button></div>
+   <p class="note" id="delNote"></p>
+   <p class="note" style="margin-top:8px">Gerai: <a href="https://www.google.com/maps/place/GERAI+MDK+ALOR+PONGSU/@5.0499324,100.5876831,17z" target="_blank" rel="noopener" id="stallLink">GERAI MDK ALOR PONGSU di Google Maps</a></p>
+   <div class="row">
+    <div><label for="dDate">Tarikh terima</label><select id="dDate"></select></div>
+    <div><label for="dSlot">Slot masa</label><select id="dSlot"></select></div>
+   </div>
+   <div id="pickBox"><label for="pickPt">Lokasi ambil (percuma)</label><select id="pickPt"></select><p class="note">Ambil di gerai atau di titik ambil yang disediakan kedai, termasuk tempat kerja yang disenaraikan. Tiada caj hantar.</p></div>
+   <div id="locBox" class="hide">
+    <h3 style="margin-top:18px">Lokasi penghantaran</h3>
+    <p class="note">Buka Google Maps, tekan lama pada rumah anda sehingga pin merah keluar, salin nombor koordinat (contoh 5.0331, 100.5829) atau pautan, kemudian tampal di bawah. Pin tepat memudahkan rider sampai.</p>
+    <label for="coord">Koordinat atau pautan Google Maps</label>
+    <input id="coord" placeholder="5.0331, 100.5829" inputmode="text" autocomplete="off">
+    <label for="area">Atau pilih kawasan terdekat (anggaran)</label>
+    <select id="area"><option value="">Pilih kawasan</option></select>
+    <div class="gpsrow"><button class="btn alt" id="gpsBtn" type="button">Guna lokasi GPS saya</button></div>
+    <p class="note">Atau ketik pada peta untuk letak pin rumah anda.</p>
+    <div class="map sm" id="pickMap" style="margin-top:8px"></div>
+    <div id="distOut" style="margin-top:10px"></div>
+   </div>
+   <div id="geoBox" class="chit" style="margin-top:18px">
+    <b>Lokasi anda</b>
+    <p class="note" id="geoTxt" style="margin:4px 0 8px">Sila aktifkan lokasi supaya kedai tahu kawasan permintaan pembeli dan boleh merancang titik ambil serta penghantaran.</p>
+    <button class="btn" id="geoBtn" type="button" style="width:100%">Aktifkan lokasi saya</button>
+   </div>
+   <h3 style="margin-top:18px">Maklumat anda</h3>
+   <div class="row">
+    <div><label for="cName">Nama</label><input id="cName" autocomplete="name"></div>
+    <div><label for="cPhone">No. telefon (WhatsApp)</label><input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="012-3456789"></div>
+   </div>
+   <div id="addrBox" class="hide"><label for="cAddr">Alamat penuh</label><textarea id="cAddr" autocomplete="street-address" placeholder="No. rumah, jalan, taman, mercu tanda"></textarea></div>
+   <div class="row">
+    <div><label for="cPay">Bayaran</label><select id="cPay"><option value="COD">Tunai semasa ambil / terima</option><option value="QR">Imbas QR DuitNow</option></select></div>
+    <div><label for="cNote">Catatan</label><input id="cNote" placeholder="Sambal lebih pedas, tiada timun"></div>
+   </div>
+  </div>
+ </div>
+ <div>
+  <div class="card" style="position:sticky;top:12px">
+   <h2>Ringkasan tempahan</h2>
+   <div class="fig" style="min-height:260px;margin:10px 0"><svg id="miniRadar" role="img" aria-label="Kedudukan anda dari gerai"></svg></div>
+   <div class="chit" id="chit"></div>
+   <div id="qrBox" class="hide" style="margin-top:12px;text-align:center">
+    <b>Imbas QR untuk bayar <span id="qrAmt"></span></b>
+    <div id="qrImg" style="margin:10px auto;max-width:240px"></div>
+    <label for="cRef" style="text-align:left">No. rujukan transaksi</label><input id="cRef" placeholder="Contoh: 2026112812345678" autocomplete="off">
+    <div id="rcptBox"><label for="cRcpt" style="text-align:left">Muat naik resit (gambar skrin)</label><input id="cRcpt" type="file" accept="image/*,application/pdf"></div>
+   </div>
+   <p class="note" id="payNote"></p>
+   <button class="btn big" id="submit" style="margin-top:12px">Hantar tempahan</button>
+   <p class="note" id="formMsg" role="status"></p>
+   <div id="done" class="hide" style="margin-top:12px"></div>
+  </div>
+ </div>
+</div></section>
+
+<!-- ============ MY ORDERS ============ -->
+<section id="v-mine" class="band hide"><div class="wrap">
+ <h2>Pesanan saya</h2>
+ <p class="note">Tempahan yang dibuat dari telefon ini. Status dan pengesahan bayaran dikemas kini oleh Cik Mas.</p>
+ <div id="mineList" style="margin-top:12px"></div>
+</div></section>
+
+<!-- ============ AKAUN ============ -->
+<section id="v-account" class="band hide"><div class="wrap auth">
+ <div class="card" id="authOut">
+  <h2>Log masuk admin</h2>
+  <p class="note">Untuk Cik Mas dan pengurus kedai sahaja. Pembeli tidak perlu log masuk: terus isi nama dan no. telefon di tab Tempah.</p>
+  <div class="seg" id="authTabs" style="margin-top:10px"><button aria-pressed="true" data-v="in">Log masuk</button><button aria-pressed="false" data-v="up">Daftar admin (kali pertama)</button></div>
+  <form id="fIn" style="margin-top:8px"><label for="inEmail">Emel</label><input id="inEmail" type="email" autocomplete="email" required>
+   <label for="inPw">Kata laluan</label><input id="inPw" type="password" autocomplete="current-password" required>
+   <button class="btn big" style="margin-top:14px" type="submit">Log masuk</button>
+   <button class="btn alt" id="forgot" type="button" style="margin-top:8px;width:100%">Lupa kata laluan</button></form>
+  <form id="fUp" class="hide" style="margin-top:8px"><label for="upName">Nama penuh</label><input id="upName" autocomplete="name" required>
+   <label for="upPhone">No. telefon (WhatsApp)</label><input id="upPhone" inputmode="tel" autocomplete="tel" required placeholder="012-3456789">
+   <label for="upEmail">Emel</label><input id="upEmail" type="email" autocomplete="email" required>
+   <label for="upPw">Kata laluan (sekurang-kurangnya 6 aksara)</label><input id="upPw" type="password" autocomplete="new-password" minlength="6" required>
+   <button class="btn big" style="margin-top:14px" type="submit">Daftar dan log masuk</button></form>
+  <p class="note" id="authMsg" role="status"></p>
+  <p class="note" id="demoNote"></p>
+  <button class="btn alt" id="installBtn2" type="button" style="width:100%;margin-top:10px">Pasang apps di telefon</button>
+ </div>
+ <div class="card hide" id="authIn">
+  <h2>Akaun saya</h2>
+  <p class="note" id="meEmail"></p>
+  <label for="meName">Nama</label><input id="meName" autocomplete="name">
+  <label for="mePhone">No. telefon (WhatsApp)</label><input id="mePhone" inputmode="tel" autocomplete="tel">
+  <button class="btn" id="meSave" style="margin-top:12px">Simpan profil</button>
+  <h3 style="margin-top:20px">Tukar kata laluan</h3>
+  <div class="row"><div><label for="pwNew">Kata laluan baharu</label><input id="pwNew" type="password" autocomplete="new-password"></div><div><label for="pwNew2">Ulang kata laluan</label><input id="pwNew2" type="password" autocomplete="new-password"></div></div>
+  <div class="cbtn"><button class="btn alt" id="pwChange">Tukar kata laluan</button><button class="btn alt" id="logout2">Log keluar</button></div>
+  <p class="note" id="meMsg" role="status"></p>
+ </div>
+</div></section>
+
+<!-- ============ ADMIN ============ -->
+
+<section id="v-admin" class="band hide"><div class="wrap">
+ <div class="card" style="margin-bottom:18px">
+  <h2>Kaunter jualan live hari ini</h2>
+  <p>Kemas kini stok dan jualan di gerai di sini. Semua yang membuka apps nampak baki secara langsung. Tempahan sesi live ditolak terus daripada stok, dan pre-order untuk hari ini dikira semula setiap kali halaman admin dibuka.</p>
+  <div class="counter" style="margin-top:10px">
+   <div><label for="lStock">Stok ayam dimasak hari ini</label><input id="lStock" type="number" min="0" inputmode="numeric">
+    <label for="lTeh">Stok teh (botol)</label><input id="lTeh" type="number" min="0" inputmode="numeric">
+    <div class="cbtn"><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button></div></div>
+   <div><b>Jual di kaunter (walk-in) · ayam</b><div class="cbtn"><button class="btn alt" data-w="-1">−1</button><button class="btn" data-w="1">+1</button><button class="btn" data-w="5">+5</button></div>
+    <b style="display:block;margin-top:12px">Teh walk-in</b><div class="cbtn"><button class="btn alt" data-t="-1">−1</button><button class="btn" data-t="1">+1</button><button class="btn" data-t="5">+5</button></div></div>
+   <div><div class="kpis" id="lKpi"></div>
+    <div class="cbtn"><button class="btn alt" id="lToggle">Tutup jualan</button></div></div>
+  </div>
+ </div>
+ <div class="tools">
+  <div><label for="aDate">Tarikh penghantaran</label><input type="date" id="aDate"></div>
+  <div><label for="aSlot">Slot</label><select id="aSlot"><option value="">Semua slot</option></select></div>
+  <div><label for="aQ">Cari nama / telefon / no. pesanan</label><input id="aQ" placeholder="Cari"></div>
+  <div style="flex:0 0 auto;display:flex;gap:8px"><button class="btn alt" id="csv">Salin CSV</button><button class="btn alt" id="csvDl">Muat turun CSV</button></div>
+ </div>
+ <p class="note" id="aStatus" role="status" style="margin-top:8px"></p>
+ <div class="kpis" id="kpis" style="margin-top:12px"></div>
+
+ <div class="grid2" style="margin-top:18px">
+  <div class="card">
+   <h2>Peta permintaan pembeli (GPS)</h2>
+   <p class="note" id="mapNote">Gerai di tengah. Bulatan penuh = penghantaran, bulatan berbingkai = ambil sendiri (lokasi pembeli semasa menempah). Bulatan hijau tebal = 15 km.</p>
+   <div class="map" id="adminMap"></div>
+   <div class="fig hide" id="radarBox" style="min-height:420px"><svg id="radar" role="img" aria-label="Taburan pelanggan mengikut jarak"></svg></div>
+  </div>
+  <div class="card">
+   <h2>Permintaan ikut radius</h2>
+   <div class="bars" id="bars" style="margin-top:10px"></div>
+   <h3 style="margin-top:18px">Senarai dapur</h3>
+   <div id="prep" style="margin-top:6px"></div>
+   <h3 style="margin-top:18px">Cadangan laluan rider</h3>
+   <p class="note">Disusun ikut titik terdekat dahulu bermula dari gerai.</p>
+   <div id="route"></div>
+  </div>
+ </div>
+
+ <div class="card" style="margin-top:18px">
+  <h2>Semua pesanan</h2>
+  <div class="scroll" style="margin-top:10px"><table class="list stack" id="tbl"><thead><tr><th>No.</th><th>Pelanggan</th><th>Item</th><th>Slot</th><th>Jarak</th><th>Jumlah</th><th>Bayaran</th><th>Status</th><th>Tindakan</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="emptyNote"></p>
+ </div>
+
+ <div class="grid2" style="margin-top:18px">
+  <div class="card">
+   <h2>Import tempahan WhatsApp</h2>
+   <p>Jika ada pelanggan menghantar tempahan melalui WhatsApp, tampal mesej itu di sini. Baris bermula dengan KOD akan dibaca dan pesanan dimasukkan ke senarai.</p>
+   <textarea id="imp" style="min-height:120px" placeholder="Tampal mesej WhatsApp pelanggan"></textarea>
+   <button class="btn" id="impBtn" style="margin-top:10px">Import</button>
+  </div>
+  <div class="card">
+   <h2>Tetapan kedai</h2>
+   <div class="row">
+    <div><label for="sOpen">Terima tempahan</label><select id="sOpen"><option value="1">Buka</option><option value="0">Tutup sementara</option></select></div>
+    <div><label for="sGeo">Lokasi pembeli</label><select id="sGeo"><option value="1">Wajib diaktifkan</option><option value="0">Pilihan sahaja</option></select></div>
+    <div><label for="sDel">Penghantaran</label><select id="sDel"><option value="0">Tutup sementara (ambil sendiri sahaja)</option><option value="1">Buka</option></select></div>
+    <div><label for="sCut">Tutup tempahan esok pada</label><input id="sCut" type="time"></div>
+    <div><label for="sWa">No. WhatsApp kedai</label><input id="sWa" inputmode="tel" placeholder="60123456789"></div>
+    <div><label for="sMax">Had pax sehari</label><input id="sMax" type="number" min="1"></div>
+    <div><label for="sAla">Harga ayam gepuk (RM)</label><input id="sAla" type="number" step="0.5"></div>
+    <div><label for="sSet">Harga set + teh (RM)</label><input id="sSet" type="number" step="0.5"></div>
+    <div style="grid-column:1/-1"><label for="sLoc">Lokasi gerai (tampal pautan Google Maps)</label><input id="sLoc" placeholder="https://www.google.com/maps/place/..."><div class="gpsrow"><button class="btn alt" id="sGps" type="button">Guna GPS saya (semasa di gerai)</button></div><p class="note" id="sLocMsg"></p></div>
+    <div><label for="sLat">Latitud gerai</label><input id="sLat" inputmode="decimal"></div>
+    <div><label for="sLng">Longitud gerai</label><input id="sLng" inputmode="decimal"></div>
+   </div>
+   <label for="sPick">Titik ambil percuma (satu baris satu lokasi; boleh tambah pautan Google Maps selepas tanda |)</label><textarea id="sPick" placeholder="Gerai MDK Alor Pongsu"></textarea>
+   <label for="sSlots">Slot masa (satu baris satu slot)</label><textarea id="sSlots"></textarea>
+   <label for="sBands">Caj hantar (jarak km = RM, satu baris)</label><textarea id="sBands"></textarea>
+   <label for="sClosed">Tarikh cuti (YYYY-MM-DD, dipisah koma)</label><input id="sClosed" placeholder="2026-12-25">
+   <label for="sQr">QR DuitNow kedai (gambar)</label><div id="sQrPrev" style="max-width:160px;margin-bottom:6px"></div><input id="sQr" type="file" accept="image/*">
+   <label for="sBank">Nama akaun / bank (dipaparkan bawah QR)</label><input id="sBank" placeholder="Maybank 1234… a/n Nekman Enterprise">
+   <button class="btn" id="saveSet" style="margin-top:12px">Simpan tetapan</button>
+</div>
+  </div>
+ </div>
+</div></section>
+</main>
+<div class="toast hide" id="toast"></div>
+<div class="modal hide" id="modal"><div class="box"><div id="modalBody"></div><button class="btn alt" id="modalClose" style="margin-top:12px;width:100%">Tutup</button></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

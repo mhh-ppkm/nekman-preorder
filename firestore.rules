@@ -1,0 +1,63 @@
+rules_version = '2';
+// Peraturan keselamatan Firestore untuk Ayam Gepuk Nekman.
+// PENTING: senarai emel admin di bawah MESTI sama dengan ADMIN_EMAILS dalam js/config.js
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email != null &&
+        request.auth.token.email.lower() in ['admin@nekman.my'];
+    }
+
+    // Tetapan kedai: semua boleh baca, admin sahaja ubah
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Papan jualan live: semua boleh baca; admin ubah;
+    // pembeli (dengan atau tanpa log masuk) hanya boleh tambah 'reserved' (1–50) semasa tempahan sesi live
+    match /live/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reserved'])
+        && request.resource.data.reserved > resource.data.reserved
+        && request.resource.data.reserved <= resource.data.reserved + 50;
+    }
+
+    // Profil pengguna
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+    }
+
+    // Semakan asas pesanan baharu daripada pembeli
+    function validNewOrder() {
+      return request.resource.data.status == 'baru'
+        && request.resource.data.paid == false
+        && request.resource.data.pax is number && request.resource.data.pax >= 1 && request.resource.data.pax <= 50
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() >= 9 && request.resource.data.phone.size() <= 20;
+    }
+    // Pembeli tanpa log masuk: Anonymous Auth (uid sendiri) atau ID tetamu 'guest-...'
+    function guestOwner() {
+      return (signedIn() && request.resource.data.uid == request.auth.uid)
+        || (request.auth == null && request.resource.data.uid is string && request.resource.data.uid.matches('guest-[a-z0-9-]{6,40}'));
+    }
+
+    // Pesanan
+    match /orders/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (guestOwner() && validNewOrder());
+      allow update, delete: if isAdmin();
+    }
+
+    // Resit bayaran (gambar dimampatkan)
+    match /receipts/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if guestOwner() && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
