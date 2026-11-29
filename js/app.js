@@ -403,7 +403,9 @@ function drawLive() {
   if (!v.ok && otype === 'live') { otype = 'pre'; $$('#otype button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'pre')); fillDates(); drawSummary(); }
   $('#otypeNote').textContent = otype === 'live' ? (v.byPart ? `Tempahan untuk hari ini. Baki di gerai: peha ${v.lp}, dada ${v.ld}.` : `Tempahan untuk hari ini, ditolak terus daripada baki ${v.left} ayam di gerai.`) : v.ok ? 'Pre-order untuk esok atau hari seterusnya. Mahu makan hari ini? Pilih sesi live.' : 'Pre-order dibuka sehari awal. Sesi live dibuka apabila kedai mula berniaga dan masih ada baki.';
   if (me && me.isAdmin) {
-    $('#lKpi').innerHTML = [['Baki peha', v.set ? (v.byPart ? v.lp : '—') : '—'], ['Baki dada', v.set ? (v.byPart ? v.ld : '—') : '—'], ['Walk-in', v.walkin], ['Tempahan hari ini', v.reserved], ['Teh tinggal', v.set ? v.teh : '—']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+    $('#lKpi').innerHTML = [['Jumlah baki ayam', v.set ? v.left : '—'], ['Jualan kaunter', v.walkin], ['Tempahan hari ini', v.reserved], ['Teh tinggal', v.set ? v.teh : '—']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+    const setLeft = (id, val, stock) => { const e = $(id); e.textContent = v.set ? (val <= 0 ? 'HABIS' : val) : '—'; e.className = 'cleft' + (v.set && val <= 0 ? ' out' : v.set && val <= Math.max(3, stock * .2) ? ' low' : ''); };
+    setLeft('#cLeftPeha', v.byPart ? v.lp : v.left, v.byPart ? v.sp : v.stock); setLeft('#cLeftDada', v.byPart ? v.ld : 0, v.sd); setLeft('#cLeftTeh', v.teh, +LV.tehStock || 0);
     $('#lToggle').textContent = v.set && LV.open !== false ? 'Tutup jualan' : 'Buka semula jualan'; $('#lToggle').disabled = !v.set;
     if (document.activeElement !== $('#lPeha')) $('#lPeha').value = v.set ? (v.byPart ? v.sp : (+LV.stock || 0)) : '';
     if (document.activeElement !== $('#lDada')) $('#lDada').value = v.set ? (v.byPart ? v.sd : 0) : '';
@@ -678,7 +680,16 @@ function bind() {
   $('#lStart').onclick = startDay;
   $('#lSave').onclick = () => { if (LV.date !== today()) return startDay(); liveUpd(() => { const sp = +$('#lPeha').value || 0, sd = +$('#lDada').value || 0; return { stockPeha: sp, stockDada: sd, stock: sp + sd, tehStock: +$('#lTeh').value || 0 }; }); toast('Stok dikemas kini'); };
   $('#lToggle').onclick = () => liveUpd(() => ({ open: LV.open === false }));
-  $('#v-admin').addEventListener('click', e => { const b = e.target.closest('button[data-w],button[data-t]'); if (!b) return; if (LV.date !== today()) return toast('Tekan Mula jualan hari ini dahulu'); const w = b.dataset.w, t = b.dataset.t, part = b.dataset.part; liveUpd(() => { if (t) return { walkinTeh: Math.max(0, (+LV.walkinTeh || 0) + +t) }; const k = part === 'dada' ? 'walkinDada' : 'walkinPeha', o = k === 'walkinDada' ? 'walkinPeha' : 'walkinDada', nv = Math.max(0, (+LV[k] || 0) + +w); return { [k]: nv, walkin: nv + (+LV[o] || 0) }; }); });
+  $('#v-admin').addEventListener('click', e => { const b = e.target.closest('button[data-w],button[data-t]'); if (!b) return; if (LV.date !== today()) return toast('Tekan Mula jualan hari ini dahulu'); const w = b.dataset.w, t = b.dataset.t, part = b.dataset.part;
+    liveUpd(() => {
+      if (t) { const cur = +LV.walkinTeh || 0, max = +LV.tehStock || 0, nv = Math.max(0, Math.min(max, cur + +t)); if (nv === cur) { toast(+t > 0 ? 'Stok teh sudah habis. Kemas kini stok jika ada tambahan.' : 'Tiada jualan teh untuk dibatalkan.'); return null; } return { walkinTeh: nv }; }
+      const dada = part === 'dada', k = dada ? 'walkinDada' : 'walkinPeha', o = dada ? 'walkinPeha' : 'walkinDada';
+      const stock = dada ? +LV.stockDada || 0 : +LV.stockPeha || 0, res = dada ? +LV.resDada || 0 : +LV.resPeha || 0, cur = +LV[k] || 0;
+      const nv = Math.max(0, Math.min(Math.max(0, stock - res), cur + +w)), name = dada ? 'dada + sayap' : 'peha atas + bawah';
+      if (nv === cur) { toast(+w > 0 ? `Stok ${name} sudah habis. Kemas kini stok jika ada tambahan.` : `Tiada jualan ${name} untuk dibatalkan.`); return null; }
+      if (nv < cur + +w && +w > 0) toast(`Hanya ${nv - cur} ${name} lagi dalam stok. Direkod ${nv - cur}.`);
+      return { [k]: nv, walkin: nv + (+LV[o] || 0) };
+    }); });
   $('#radar').onclick = e => { const id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return; selId = id; drawAdmin(); highlightRow(id); };
   $('#tbl').onchange = e => { const id = e.target.dataset.st; if (!id) return; const o = all.find(x => x.id === id); o && patch(o, { status: e.target.value }); };
   $('#tbl').onclick = async e => {

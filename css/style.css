@@ -192,3 +192,19 @@ button,a,input,select,textarea{touch-action:manipulation}
 .live.on .liveTag,.live.low .liveTag{animation:tagBlink 1s steps(2,start) infinite}
 .partChip.low,.partChip.out.blink{animation:chipBlink .9s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.live.on,.live.low,.live.on .liveTag,.live.low .liveTag,.partChip.low,.partChip.out.blink{animation:none}}
+/* kaunter jualan: satu baris setiap item */
+.ctable{display:flex;flex-direction:column;gap:8px}
+.crow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(90px,.7fr) minmax(220px,1.6fr) minmax(70px,.5fr);gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.crow.chead{background:transparent;border:0;padding:0 12px;font-size:13px;color:var(--mute);font-weight:800}
+.cname{font-size:16px}
+.cstock input{text-align:center;font-weight:800}
+.cbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cbtns .btn{min-height:44px;padding:6px 0}
+.cleft{font:800 26px "Baloo 2",system-ui,sans-serif;text-align:right;white-space:nowrap}
+.cleft.low{color:#b77900}.cleft.out{color:var(--red)}
+@media(max-width:700px){
+ .crow.chead{display:none}
+ .crow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n l" "s s" "b b";gap:8px}
+ .cname{grid-area:n}.cleft{grid-area:l}.cstock{grid-area:s}.cbtns{grid-area:b}
+ .cstock::before{content:"Stok hari ini";display:block;font-size:12px;color:var(--mute);font-weight:800;margin-bottom:2px}
+}
+@media(max-width:600px){#lStart{flex:1 1 100%}#lSave,#lToggle{flex:1 1 40%}}

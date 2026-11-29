@@ -229,16 +229,17 @@
  <div class="card" style="margin-bottom:18px">
   <h2>Kaunter jualan live hari ini</h2>
   <p>Kemas kini stok dan jualan di gerai di sini. Semua yang membuka apps nampak baki secara langsung. Tempahan sesi live ditolak terus daripada stok, dan pre-order untuk hari ini dikira semula setiap kali halaman admin dibuka.</p>
-  <div class="counter" style="margin-top:10px">
-   <div><div class="row" style="gap:0 10px"><div><label for="lPeha">Stok peha atas + bawah</label><input id="lPeha" type="number" min="0" inputmode="numeric"></div><div><label for="lDada">Stok dada + sayap</label><input id="lDada" type="number" min="0" inputmode="numeric"></div></div>
-    <label for="lTeh">Stok teh (botol)</label><input id="lTeh" type="number" min="0" inputmode="numeric">
-    <div class="cbtn"><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button></div></div>
-   <div><b>Jualan kaunter · Peha atas + bawah</b><div class="cbtn"><button class="btn alt" data-w="-1" data-part="peha">−1</button><button class="btn" data-w="1" data-part="peha">+1</button><button class="btn" data-w="5" data-part="peha">+5</button></div>
-    <b style="display:block;margin-top:12px">Jualan kaunter · Dada + sayap</b><div class="cbtn"><button class="btn alt" data-w="-1" data-part="dada">−1</button><button class="btn" data-w="1" data-part="dada">+1</button><button class="btn" data-w="5" data-part="dada">+5</button></div>
-    <b style="display:block;margin-top:12px">Teh walk-in</b><div class="cbtn"><button class="btn alt" data-t="-1">−1</button><button class="btn" data-t="1">+1</button><button class="btn" data-t="5">+5</button></div></div>
-   <div><div class="kpis" id="lKpi"></div>
-    <div class="cbtn"><button class="btn alt" id="lToggle">Tutup jualan</button></div></div>
+  <div class="ctable" style="margin-top:12px">
+   <div class="crow chead" aria-hidden="true"><span>Item</span><span>Stok hari ini</span><span>Jualan di kaunter (tekan setiap kali dijual)</span><span>Baki</span></div>
+   <div class="crow"><b class="cname">Peha atas + bawah</b><div class="cstock"><label for="lPeha" class="sr">Stok peha atas + bawah</label><input id="lPeha" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+    <div class="cbtns"><button class="btn alt" data-w="-1" data-part="peha" aria-label="Batal 1 jualan peha">Batal 1</button><button class="btn" data-w="1" data-part="peha" aria-label="Jual 1 peha">Jual 1</button><button class="btn" data-w="5" data-part="peha" aria-label="Jual 5 peha">Jual 5</button></div><b class="cleft" id="cLeftPeha">—</b></div>
+   <div class="crow"><b class="cname">Dada + sayap</b><div class="cstock"><label for="lDada" class="sr">Stok dada + sayap</label><input id="lDada" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+    <div class="cbtns"><button class="btn alt" data-w="-1" data-part="dada" aria-label="Batal 1 jualan dada">Batal 1</button><button class="btn" data-w="1" data-part="dada" aria-label="Jual 1 dada">Jual 1</button><button class="btn" data-w="5" data-part="dada" aria-label="Jual 5 dada">Jual 5</button></div><b class="cleft" id="cLeftDada">—</b></div>
+   <div class="crow"><b class="cname">Teh Tarik (botol)</b><div class="cstock"><label for="lTeh" class="sr">Stok teh</label><input id="lTeh" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+    <div class="cbtns"><button class="btn alt" data-t="-1" aria-label="Batal 1 jualan teh">Batal 1</button><button class="btn" data-t="1" aria-label="Jual 1 teh">Jual 1</button><button class="btn" data-t="5" aria-label="Jual 5 teh">Jual 5</button></div><b class="cleft" id="cLeftTeh">—</b></div>
   </div>
+  <div class="cbtn" style="margin-top:12px"><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button><button class="btn alt" id="lToggle">Tutup jualan</button></div>
+  <div class="kpis" id="lKpi" style="margin-top:12px"></div>
  </div>
  <div class="tools">
   <div><label for="aDate">Tarikh penghantaran</label><input type="date" id="aDate"></div>
