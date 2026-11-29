@@ -304,7 +304,7 @@ function drawAdmin() {
   <td class="n">${o.method === 'pickup' ? 'Ambil · ' + esc(o.pickup || 'Gerai') : esc((o.km ?? '?') + ' km')}${o.type === 'live' ? '<div class="pill out">Live</div>' : ''}</td><td class="n"><b>${rm(o.total)}</b></td>
   <td><button type="button" class="btn alt" data-paid="${esc(o.id)}" style="min-height:36px;padding:4px 10px">${o.paid ? '✓ Dibayar' : o.pay === 'QR' ? 'QR · belum sah' : 'Tunai · belum bayar'}</button>${o.payRef ? `<div class="note">Ruj: ${esc(o.payRef)}</div>` : ''}${o.receipt ? `<button type="button" class="btn alt" data-rc="${esc(o.id)}" style="min-height:32px;padding:2px 10px;margin-top:4px">Lihat resit</button>` : ''}</td>
   <td><select data-st="${esc(o.id)}" style="min-width:9em" aria-label="Status ${esc(o.id)}">${Object.entries(ST).map(([k, [n]]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-  <td style="white-space:nowrap">${o.lat != null ? `<a class="btn alt" style="min-height:36px;padding:4px 10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+o.lat},${+o.lng}">Peta</a> ` : ''}<a class="btn wa" style="min-height:36px;padding:4px 10px" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.phone)}">WA</a></td></tr>`).join('');
+  <td style="white-space:nowrap">${o.lat != null ? `<a class="btn alt" style="min-height:36px;padding:4px 10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+o.lat},${+o.lng}">Peta</a> ` : ''}<a class="btn wa" style="min-height:36px;padding:4px 10px" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.phone)}">WA</a> <button type="button" class="btn alt del" data-del="${esc(o.id)}" style="min-height:36px;padding:4px 10px" aria-label="Padam pesanan ${esc(o.id)}">Padam</button></td></tr>`).join('');
   $('#emptyNote').textContent = L.length ? '' : 'Tiada pesanan untuk tarikh dan tapisan ini.';
 }
 async function patch(o, ch) {
@@ -350,6 +350,19 @@ async function importWA() {
 function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup', 'name', 'phone', 'addr', 'lat', 'lng', 'km', 'set', 'ala', 'teh', 'pax', 'food', 'fee', 'total', 'pay', 'payRef', 'paid', 'status', 'bLat', 'bLng', 'bKm', 'note']; return '﻿' + [H.join(',')].concat(view().map(o => H.map(h => '"' + String(o[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\r\n'); }
 function csvCopy() { navigator.clipboard.writeText(csvText().slice(1)).then(() => toast('CSV disalin, tampal ke Excel')).catch(() => toast('Tidak dapat salin')); }
 function csvDownload() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText()], { type: 'text/csv;charset=utf-8' })); a.download = `nekman-${$('#aDate').value || 'pesanan'}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+/* ---------------- padam pesanan ---------------- */
+let pendingDel = [];
+function askDelete(list) {
+  pendingDel = list; if (!list.length) return toast('Tiada pesanan untuk dipadam');
+  const rows = list.slice(0, 6).map(o => `<li>${esc(o.id)} · ${esc(o.name)} · ${rm(o.total)}</li>`).join('') + (list.length > 6 ? `<li>dan ${list.length - 6} lagi</li>` : '');
+  modal(`<h3>Padam ${list.length} pesanan?</h3><ul class="ios-steps">${rows}</ul><p class="note" style="margin-top:8px">Pesanan dan resitnya akan dipadam terus dan tidak boleh dikembalikan. Untuk pesanan sebenar yang dibatalkan, lebih baik tukar status kepada Batal supaya rekod kekal.</p><div class="cbtn"><button type="button" class="btn" id="delYes" style="background:var(--red)">Ya, padam</button><button type="button" class="btn alt" id="delNo">Tidak</button></div>`);
+}
+async function doDelete() {
+  const list = pendingDel; pendingDel = []; $('#modal').classList.add('hide');
+  let ok = 0; for (const o of list) { try { await store.deleteOrder(o.id); ok++; } catch (e) { toast('Gagal padam ' + o.id + ': ' + e.message); } }
+  if (ok) { if (selId && list.some(o => o.id === selId)) selId = null; toast(ok + ' pesanan dipadam'); }
+}
 
 /* ---------------- jualan live ---------------- */
 const reservedToday = () => all.filter(o => o.date === today() && o.status !== 'batal').reduce((a, o) => a + (+o.pax || 0), 0);
@@ -613,6 +626,8 @@ function bind() {
   $('#qrImg').addEventListener('click', e => { if (e.target.id === 'qrBig') modal(`<img src="${esc(qrSrc())}" alt="QR DuitNow">`); });
   $('#goMenu').onclick = e => { e.preventDefault(); $('#menu').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#modalClose').onclick = () => $('#modal').classList.add('hide');
+  $('#modalBody').addEventListener('click', e => { if (e.target.id === 'delYes') doDelete(); if (e.target.id === 'delNo') { pendingDel = []; $('#modal').classList.add('hide'); } });
+  $('#delBatal').onclick = () => askDelete(view().filter(o => o.status === 'batal'));
   $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.add('hide'); };
 
   $('#aDate').oninput = drawAdmin; $('#aSlot').onchange = drawAdmin; $('#aQ').oninput = drawAdmin; $('#csv').onclick = csvCopy; $('#csvDl').onclick = csvDownload;
@@ -636,7 +651,8 @@ function bind() {
   $('#radar').onclick = e => { const id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return; selId = id; drawAdmin(); highlightRow(id); };
   $('#tbl').onchange = e => { const id = e.target.dataset.st; if (!id) return; const o = all.find(x => x.id === id); o && patch(o, { status: e.target.value }); };
   $('#tbl').onclick = async e => {
-    const pb = e.target.closest('[data-paid]'), rb = e.target.closest('[data-rc]');
+    const pb = e.target.closest('[data-paid]'), rb = e.target.closest('[data-rc]'), db_ = e.target.closest('[data-del]');
+    if (db_) { const o = all.find(x => x.id === db_.dataset.del); if (o) askDelete([o]); return; }
     if (pb) { const o = all.find(x => x.id === pb.dataset.paid); o && patch(o, { paid: !o.paid }); }
     if (rb) { try { const d = await store.getReceipt(rb.dataset.rc); modal(d && /^data:image\//.test(d) ? `<b>Resit ${esc(rb.dataset.rc)}</b><img src="${esc(d)}" alt="Resit bayaran" style="margin-top:8px">` : '<p>Resit tidak dijumpai.</p>'); } catch (er) { toast('Gagal buka resit'); } }
   };

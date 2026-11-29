@@ -168,3 +168,5 @@ button,a,input,select,textarea{touch-action:manipulation}
 .adPrev canvas{width:100%;height:100%;display:block}
 #adType button{flex:1 1 150px}
 @media(max-width:600px){.adPrev{max-width:100%}.holiday .holTop .btn{width:100%!important}}
+
+.btn.del{color:var(--red);border-color:#f0b8ad}
