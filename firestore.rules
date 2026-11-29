@@ -21,9 +21,11 @@ service cloud.firestore {
     match /live/{id} {
       allow read: if true;
       allow write: if isAdmin();
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reserved'])
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reserved', 'resPeha', 'resDada'])
         && request.resource.data.reserved > resource.data.reserved
-        && request.resource.data.reserved <= resource.data.reserved + 50;
+        && request.resource.data.reserved <= resource.data.reserved + 50
+        && request.resource.data.get('resPeha', 0) >= resource.data.get('resPeha', 0)
+        && request.resource.data.get('resDada', 0) >= resource.data.get('resDada', 0);
     }
 
     // Profil pengguna

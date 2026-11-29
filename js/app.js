@@ -12,7 +12,7 @@ const LIVE_SLOT = 'Segera (sesi live)';
 
 let store = null, me = null, guestUid = null, S = { ...DEF }, LV = {};
 let all = [], mine = [], selId = null, unsubMine = null, unsubAll = null, unsubDaily = null, daily = {};
-const q = { set: 1, ala: 0, teh: 0 };
+const q = { set: 1, ala: 0, teh: 0 }; const parts = { peha: 1, dada: 0 };
 let method = 'pickup', pos = null, buyerPos = null, otype = 'pre', authMode = 'in';
 
 /* ---------------- util ---------------- */
@@ -157,6 +157,13 @@ function applyDelivery() {
   $('#delNote').textContent = on ? '' : 'Penghantaran ditutup buat sementara waktu. Sila ambil sendiri di gerai atau titik ambil (percuma).';
   if (!on && method === 'delivery') setMethod('pickup');
 }
+function syncParts() {
+  const pax = q.set + q.ala; let sum = parts.peha + parts.dada;
+  if (sum < pax) parts.peha += pax - sum;
+  while (parts.peha + parts.dada > pax) { if (parts.dada > 0) parts.dada--; else parts.peha--; }
+  $('#pPeha').textContent = parts.peha; $('#pDada').textContent = parts.dada; $('#partPax').textContent = pax;
+  $('#partBox').classList.toggle('hide', pax === 0);
+}
 function drawMenu() {
   const M = [['set', 'Set Ayam Gepuk + Teh Nekman', S.priceSet, 'Nasi, ayam gepuk, sambal merah, sambal kacang gajus, ulam dan sebotol Teh Tarik Nekman'], ['ala', 'Nasi Ayam Gepuk', S.priceAla, 'Nasi, ayam gepuk, sambal merah, sambal kacang gajus dan ulam'], ['teh', 'Teh Tarik Nekman (botol)', S.priceTeh, 'Botol tambahan, sejuk']];
   $('#menu').innerHTML = M.map(([k, n, p, d]) => `<div class="item ${q[k] ? 'on' : ''}"><img class="th" src="assets/${k === 'teh' ? 'teh' : 'ayam'}-thumb.jpg" alt="" loading="lazy">
@@ -176,8 +183,10 @@ function setPos(p, src) {
 }
 function drawSummary() {
   const c = calc();
+  syncParts();
   const lines = [q.set && [`${q.set} × Set + Teh Nekman`, q.set * S.priceSet], q.ala && [`${q.ala} × Nasi Ayam Gepuk`, q.ala * S.priceAla], q.teh && [`${q.teh} × Teh Tarik tambahan`, q.teh * S.priceTeh]].filter(Boolean);
   $('#chit').innerHTML = `<table>${lines.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${rm(b)}</td></tr>`).join('') || '<tr><td class="note">Belum pilih menu</td><td></td></tr>'}
+  ${q.set + q.ala ? `<tr><td class="note">Bahagian: Peha ${parts.peha} · Dada ${parts.dada}</td><td></td></tr>` : ''}
   <tr><td>${method === 'pickup' ? 'Ambil: ' + esc($('#pickPt').value) : 'Caj hantar' + (c.km != null ? ` (${c.km.toFixed(1)} km)` : '')}</td><td>${method === 'pickup' ? 'Percuma' : c.km == null ? '—' : c.ok ? rm(c.fee) : 'Luar kawasan'}</td></tr>
   <tr class="tot"><td>Jumlah</td><td>${rm(c.total)}</td></tr></table>`;
   if (method === 'delivery') $('#distOut').innerHTML = !pos ? '<span class="note">Masukkan lokasi untuk kira jarak dan caj hantar.</span>' : c.ok ? `<span class="pill in">${c.km.toFixed(1)} km dari gerai · caj ${rm(c.fee)}</span>` : `<span class="pill out">${c.km.toFixed(1)} km · di luar kawasan ${maxR()} km</span> <span class="note">Sila pilih ambil sendiri atau WhatsApp kedai.</span>`;
@@ -192,7 +201,7 @@ function drawSummary() {
 function newId(date) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; const b = new Uint8Array(5); (crypto.getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => b[i] = Math.random() * 256)); b.forEach(x => r += a[x % a.length]); return 'NK' + date.slice(2).replace(/-/g, '') + '-' + r; }
 function buildOrder(uid) {
   const c = calc(), now = new Date().toISOString(), date = $('#dDate').value;
-  return { id: newId(date), uid, email: me ? me.email : '', date, slot: $('#dSlot').value, method, set: q.set, ala: q.ala, teh: q.teh, pax: c.pax, food: c.food, fee: c.fee, total: c.total,
+  return { id: newId(date), uid, email: me ? me.email : '', date, slot: $('#dSlot').value, method, set: q.set, ala: q.ala, teh: q.teh, peha: parts.peha, dada: parts.dada, pax: c.pax, food: c.food, fee: c.fee, total: c.total,
     name: $('#cName').value.trim(), phone: $('#cPhone').value.trim(), addr: method === 'delivery' ? $('#cAddr').value.trim() : '', area: $('#area').value,
     lat: method === 'delivery' && pos ? +pos.lat.toFixed(6) : null, lng: method === 'delivery' && pos ? +pos.lng.toFixed(6) : null, km: method === 'delivery' && c.km != null ? +c.km.toFixed(2) : null,
     bLat: buyerPos ? +buyerPos.lat.toFixed(6) : null, bLng: buyerPos ? +buyerPos.lng.toFixed(6) : null, bAcc: buyerPos ? buyerPos.acc : null, bKm: buyerPos ? +hav(S.lat, S.lng, buyerPos.lat, buyerPos.lng).toFixed(2) : null,
@@ -202,7 +211,7 @@ function buildOrder(uid) {
 const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function waText(o) {
   const { log, uid, email, ...lite } = o;
-  return `*Tempahan Ayam Gepuk Nekman*\nNo: ${o.id}\nNama: ${o.name}\nTel: ${o.phone}\nTarikh: ${dLabel(o.date)}, ${o.slot}\n${o.set ? o.set + ' x Set + Teh Nekman\n' : ''}${o.ala ? o.ala + ' x Nasi Ayam Gepuk\n' : ''}${o.teh ? o.teh + ' x Teh Tarik\n' : ''}${o.type === 'live' ? '(SESI LIVE HARI INI)\n' : ''}${o.method === 'pickup' ? 'Ambil (percuma): ' + (o.pickup || 'Gerai') : 'Hantar: ' + o.addr + (o.lat ? `\nPin: https://www.google.com/maps?q=${o.lat},${o.lng} (${o.km} km)` : '')}\nBayaran: ${o.pay === 'QR' ? 'QR DuitNow (ruj: ' + (o.payRef || '-') + ')' : 'Tunai (COD)'}\nJumlah: ${rm(o.total)}${o.note ? '\nCatatan: ' + o.note : ''}\n\nKOD:${b64(lite)}`;
+  return `*Tempahan Ayam Gepuk Nekman*\nNo: ${o.id}\nNama: ${o.name}\nTel: ${o.phone}\nTarikh: ${dLabel(o.date)}, ${o.slot}\n${o.set ? o.set + ' x Set + Teh Nekman\n' : ''}${o.ala ? o.ala + ' x Nasi Ayam Gepuk\n' : ''}${o.teh ? o.teh + ' x Teh Tarik\n' : ''}Bahagian: Peha ${o.peha || 0}, Dada ${o.dada || 0}\n${o.type === 'live' ? '(SESI LIVE HARI INI)\n' : ''}${o.method === 'pickup' ? 'Ambil (percuma): ' + (o.pickup || 'Gerai') : 'Hantar: ' + o.addr + (o.lat ? `\nPin: https://www.google.com/maps?q=${o.lat},${o.lng} (${o.km} km)` : '')}\nBayaran: ${o.pay === 'QR' ? 'QR DuitNow (ruj: ' + (o.payRef || '-') + ')' : 'Tunai (COD)'}\nJumlah: ${rm(o.total)}${o.note ? '\nCatatan: ' + o.note : ''}\n\nKOD:${b64(lite)}`;
 }
 function getGeo() {
   return new Promise((res, rej) => {
@@ -229,7 +238,7 @@ async function submit() {
   const c = calc(), m = $('#formMsg'); m.textContent = '';
   if (!S.open) return m.textContent = 'Tempahan ditutup sementara.';
   if (!c.pax) return m.textContent = 'Pilih sekurang-kurangnya satu ayam gepuk atau set.';
-  if (otype === 'live') { const lv = liveState(); if (!lv.ok) return m.textContent = 'Sesi live tidak dibuka sekarang. Sila buat pre-order.'; if (c.pax > lv.left) return m.textContent = `Baki hanya ${lv.left} ayam untuk sesi live.`; }
+  if (otype === 'live') { const lv = liveState(); if (!lv.ok) return m.textContent = 'Sesi live tidak dibuka sekarang. Sila buat pre-order.'; if (c.pax > lv.left) return m.textContent = `Baki hanya ${lv.left} ayam untuk sesi live.`; if (lv.byPart && parts.peha > lv.lp) return m.textContent = `Baki peha hanya ${lv.lp}. Tukar sebahagian kepada dada.`; if (lv.byPart && parts.dada > lv.ld) return m.textContent = `Baki dada hanya ${lv.ld}. Tukar sebahagian kepada peha.`; }
   if (!$('#dDate').value) return m.textContent = 'Tiada tarikh tersedia. Semak tarikh cuti dalam tetapan.';
   if (!$('#cName').value.trim() || waNum($('#cPhone').value).length < 10) return m.textContent = 'Isi nama dan nombor telefon yang sah.';
   if (method === 'delivery' && !S.delivery) return m.textContent = 'Penghantaran ditutup sementara. Sila pilih ambil sendiri.';
@@ -249,7 +258,7 @@ async function submit() {
       throw e;
     });
     if (rc) { try { await store.saveReceipt(o.id, o.uid, rc); } catch (e) { toast('Resit tidak dapat disimpan, sila hantar melalui WhatsApp.'); } }
-    if (o.type === 'live') await store.reserveLive(o.pax);
+    if (o.type === 'live') await store.reserveLive(o.pax, o.peha || 0, o.dada || 0);
     const wa = S.wa ? `https://wa.me/${waNum(S.wa)}?text=${encodeURIComponent(waText(o))}` : '';
     $('#done').classList.remove('hide');
     $('#done').innerHTML = `<div class="chit"><h3>Tempahan diterima</h3><p>No. pesanan <b>${esc(o.id)}</b> untuk ${esc(dLabel(o.date))}, ${esc(o.slot)}. Cik Mas sudah boleh lihat tempahan ini. Status boleh disemak dalam tab Pesanan saya.</p>${wa ? `<a class="btn wa big" href="${esc(wa)}" target="_blank" rel="noopener">Sahkan melalui WhatsApp</a>` : ''}</div>`;
@@ -293,14 +302,14 @@ function drawAdmin() {
   const B = [[0, 5], [5, 10], [10, 15], [15, 20], [20, 25], [25, 1e9]], cnt = B.map(([a, b]) => dem.filter(o => (o._km > a && o._km <= b) || (a === 0 && o._km === 0))); const mx = Math.max(1, ...cnt.map(x => x.length));
   $('#bars').innerHTML = B.map(([a, b], i) => `<div class="b"><span>${b > 1e8 ? '> 25 km' : a + '–' + b + ' km'}</span><span class="t"><i style="width:${cnt[i].length / mx * 100}%;${b > 15 ? 'background:var(--gold)' : ''}"></i></span><span>${cnt[i].length} · ${cnt[i].reduce((s, o) => s + (+o.pax || 0), 0)} pax</span></div>`).join('') + `<p class="note">Pembeli dengan lokasi: <b>${dem.length}</b> daripada ${live.length} · dalam 15 km: <b>${dem.filter(o => o._km <= 15).length}</b> · ambil sendiri: <b>${live.filter(o => o.method === 'pickup').length}</b></p>`;
   const slots = [...new Set(live.map(o => o.slot))];
-  $('#prep').innerHTML = slots.length ? `<table class="list"><thead><tr><th>Slot</th><th>Set</th><th>Ala carte</th><th>Teh</th><th>Pax</th></tr></thead><tbody>${slots.map(s => { const x = live.filter(o => o.slot === s), f = k => x.reduce((a, o) => a + (+o[k] || 0), 0); return `<tr><td>${esc(s)}</td><td class="n">${f('set')}</td><td class="n">${f('ala')}</td><td class="n">${f('set') + f('teh')}</td><td class="n"><b>${f('pax')}</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="note">Tiada pesanan untuk tarikh ini.</p>';
+  $('#prep').innerHTML = slots.length ? `<div class="scroll"><table class="list"><thead><tr><th>Slot</th><th>Set</th><th>Ala carte</th><th>Peha</th><th>Dada</th><th>Teh</th><th>Pax</th></tr></thead><tbody>${slots.map(s => { const x = live.filter(o => o.slot === s), f = k => x.reduce((a, o) => a + (+o[k] || 0), 0); return `<tr><td>${esc(s)}</td><td class="n">${f('set')}</td><td class="n">${f('ala')}</td><td class="n"><b>${f('peha')}</b></td><td class="n"><b>${f('dada')}</b></td><td class="n">${f('set') + f('teh')}</td><td class="n"><b>${f('pax')}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Tiada pesanan untuk tarikh ini.</p>';
   $('#route').innerHTML = slots.map(s => { let left = del.filter(o => o.slot === s && o.status !== 'selesai'), cur = { lat: S.lat, lng: S.lng }, seq = [];
     while (left.length) { left.sort((a, b) => hav(cur.lat, cur.lng, a.lat, a.lng) - hav(cur.lat, cur.lng, b.lat, b.lng)); cur = left.shift(); seq.push(cur); }
     if (!seq.length) return ''; const url = 'https://www.google.com/maps/dir/' + [`${S.lat},${S.lng}`, ...seq.slice(0, 9).map(o => `${+o.lat},${+o.lng}`)].join('/');
     return `<div style="margin-top:8px"><b>${esc(s)}</b><ol class="route">${seq.map(o => `<li>${esc(o.name)} <span class="note">${esc(o.km)} km · ${o.pax} pax</span></li>`).join('')}</ol><a class="btn alt" href="${esc(url)}" target="_blank" rel="noopener">Buka laluan di Google Maps${seq.length > 9 ? ' (9 pertama)' : ''}</a></div>`; }).join('') || '<p class="note">Tiada penghantaran tertunggak.</p>';
   $('#tbl tbody').innerHTML = [...L].sort((a, b) => (a.km ?? -1) - (b.km ?? -1)).map(o => `<tr data-id="${esc(o.id)}" class="${o.id === selId ? 'sel' : ''}"><td><b>${esc(o.id)}</b><div class="note">${o.src === 'wa' ? 'WhatsApp' : 'Web'}</div></td>
   <td><span class="name">${esc(o.name)}</span><div class="note">${esc(o.phone)}</div><details><summary class="note">Butiran & jejak</summary>${o.addr ? `<p>${esc(o.addr)}</p>` : ''}${o.bLat != null ? `<p class="note"><a href="https://www.google.com/maps?q=${+o.bLat},${+o.bLng}" target="_blank" rel="noopener">Lokasi pembeli semasa menempah</a> · ${esc(o.bKm)} km dari gerai</p>` : '<p class="note">Lokasi pembeli: tiada</p>'}${o.note ? `<p><i>${esc(o.note)}</i></p>` : ''}<div class="note">${(o.log || []).map(l => esc((ST[l.s] || [l.s])[0] + ' · ' + new Date(l.t).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))).join('<br>')}</div></details></td>
-  <td>${o.set ? o.set + ' set<br>' : ''}${o.ala ? o.ala + ' ala carte<br>' : ''}${o.teh ? o.teh + ' teh' : ''}</td><td>${esc(o.slot)}</td>
+  <td>${o.set ? o.set + ' set<br>' : ''}${o.ala ? o.ala + ' ala carte<br>' : ''}${o.teh ? o.teh + ' teh<br>' : ''}${(o.peha || o.dada) ? `<span class="pill">P ${+o.peha || 0} · D ${+o.dada || 0}</span>` : ''}</td><td>${esc(o.slot)}</td>
   <td class="n">${o.method === 'pickup' ? 'Ambil · ' + esc(o.pickup || 'Gerai') : esc((o.km ?? '?') + ' km')}${o.type === 'live' ? '<div class="pill out">Live</div>' : ''}</td><td class="n"><b>${rm(o.total)}</b></td>
   <td><button type="button" class="btn alt" data-paid="${esc(o.id)}" style="min-height:36px;padding:4px 10px">${o.paid ? '✓ Dibayar' : o.pay === 'QR' ? 'QR · belum sah' : 'Tunai · belum bayar'}</button>${o.payRef ? `<div class="note">Ruj: ${esc(o.payRef)}</div>` : ''}${o.receipt ? `<button type="button" class="btn alt" data-rc="${esc(o.id)}" style="min-height:32px;padding:2px 10px;margin-top:4px">Lihat resit</button>` : ''}</td>
   <td><select data-st="${esc(o.id)}" style="min-width:9em" aria-label="Status ${esc(o.id)}">${Object.entries(ST).map(([k, [n]]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
@@ -337,7 +346,7 @@ async function importWA() {
   for (const m of ms) { try {
     const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!o.id || all.some(x => x.id === o.id)) continue;
     const now = new Date().toISOString();
-    const clean = { id: String(o.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 24), uid: me.uid, email: '', date: String(o.date).slice(0, 10), slot: String(o.slot || ''), method: o.method === 'pickup' ? 'pickup' : 'delivery', set: +o.set || 0, ala: +o.ala || 0, teh: +o.teh || 0, pax: +o.pax || 0, food: +o.food || 0, fee: +o.fee || 0, total: +o.total || 0,
+    const clean = { id: String(o.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 24), uid: me.uid, email: '', date: String(o.date).slice(0, 10), slot: String(o.slot || ''), method: o.method === 'pickup' ? 'pickup' : 'delivery', set: +o.set || 0, ala: +o.ala || 0, teh: +o.teh || 0, peha: +o.peha || 0, dada: +o.dada || 0, pax: +o.pax || 0, food: +o.food || 0, fee: +o.fee || 0, total: +o.total || 0,
       name: String(o.name || '').slice(0, 80), phone: String(o.phone || '').slice(0, 20), addr: String(o.addr || '').slice(0, 300), area: '', lat: o.lat == null ? null : +o.lat, lng: o.lng == null ? null : +o.lng, km: o.lat == null ? null : +hav(S.lat, S.lng, +o.lat, +o.lng).toFixed(2),
       bLat: o.bLat == null ? null : +o.bLat, bLng: o.bLng == null ? null : +o.bLng, bAcc: o.bAcc == null ? null : +o.bAcc, bKm: o.bLat == null ? null : +hav(S.lat, S.lng, +o.bLat, +o.bLng).toFixed(2),
       type: o.type === 'live' ? 'live' : 'pre', pickup: String(o.pickup || ''), pay: o.pay === 'QR' ? 'QR' : 'COD', payRef: String(o.payRef || '').slice(0, 40), receipt: false, paid: false, note: String(o.note || '').slice(0, 200), status: 'baru', src: 'wa', createdAt: String(o.createdAt || now), log: [{ s: 'baru', t: now }] };
@@ -347,7 +356,7 @@ async function importWA() {
   if (!n) return toast('Tiada pesanan baharu (mungkin sudah diimport)');
   $('#imp').value = ''; toast(n + ' pesanan diimport'); $('#aDate').value = first.date; drawAdmin();
 }
-function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup', 'name', 'phone', 'addr', 'lat', 'lng', 'km', 'set', 'ala', 'teh', 'pax', 'food', 'fee', 'total', 'pay', 'payRef', 'paid', 'status', 'bLat', 'bLng', 'bKm', 'note']; return '﻿' + [H.join(',')].concat(view().map(o => H.map(h => '"' + String(o[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\r\n'); }
+function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup', 'name', 'phone', 'addr', 'lat', 'lng', 'km', 'set', 'ala', 'teh', 'peha', 'dada', 'pax', 'food', 'fee', 'total', 'pay', 'payRef', 'paid', 'status', 'bLat', 'bLng', 'bKm', 'note']; return '﻿' + [H.join(',')].concat(view().map(o => H.map(h => '"' + String(o[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\r\n'); }
 function csvCopy() { navigator.clipboard.writeText(csvText().slice(1)).then(() => toast('CSV disalin, tampal ke Excel')).catch(() => toast('Tidak dapat salin')); }
 function csvDownload() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText()], { type: 'text/csv;charset=utf-8' })); a.download = `nekman-${$('#aDate').value || 'pesanan'}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 
@@ -365,41 +374,61 @@ async function doDelete() {
 }
 
 /* ---------------- jualan live ---------------- */
-const reservedToday = () => all.filter(o => o.date === today() && o.status !== 'batal').reduce((a, o) => a + (+o.pax || 0), 0);
+const todayOrders = () => all.filter(o => o.date === today() && o.status !== 'batal');
+const reservedToday = () => todayOrders().reduce((a, o) => a + (+o.pax || 0), 0);
+// pesanan lama tanpa pilihan bahagian dikira sebagai peha
+const resPartsToday = () => todayOrders().reduce((a, o) => { const pe = o.peha != null || o.dada != null ? +o.peha || 0 : +o.pax || 0; a.peha += pe; a.dada += +o.dada || 0; return a; }, { peha: 0, dada: 0 });
 function liveState() {
-  const set = LV.date === today(), stock = set ? +LV.stock || 0 : 0, sold = set ? (+LV.walkin || 0) + (+LV.reserved || 0) : 0, left = Math.max(0, stock - sold), open = set && LV.open !== false && !!S.open;
-  return { set, stock, sold, left, open, ok: open && left > 0, walkin: +LV.walkin || 0, reserved: +LV.reserved || 0, teh: Math.max(0, (+LV.tehStock || 0) - (+LV.walkinTeh || 0)) };
+  const set = LV.date === today(), byPart = set && (LV.stockPeha != null || LV.stockDada != null);
+  const sp = byPart ? +LV.stockPeha || 0 : 0, sd = byPart ? +LV.stockDada || 0 : 0;
+  const lp = byPart ? Math.max(0, sp - (+LV.walkinPeha || 0) - (+LV.resPeha || 0)) : 0, ld = byPart ? Math.max(0, sd - (+LV.walkinDada || 0) - (+LV.resDada || 0)) : 0;
+  const stock = !set ? 0 : byPart ? sp + sd : +LV.stock || 0;
+  const sold = !set ? 0 : (+LV.walkin || 0) + (+LV.reserved || 0);
+  const left = !set ? 0 : byPart ? lp + ld : Math.max(0, stock - sold), open = set && LV.open !== false && !!S.open;
+  return { set, byPart, stock, sold: Math.min(sold, stock), left, open, ok: open && left > 0, sp, sd, lp, ld, walkin: +LV.walkin || 0, reserved: +LV.reserved || 0, teh: Math.max(0, (+LV.tehStock || 0) - (+LV.walkinTeh || 0)) };
+}
+function partChip(label, left, stock, v) {
+  const cls = !v.set || !v.open ? 'off' : left <= 0 ? 'out' : left <= Math.max(3, stock * .2) ? 'low' : '';
+  return `<span class="partChip ${cls}">${label} <b>${left <= 0 && v.set ? 'HABIS' : left}</b></span>`;
 }
 function drawLive() {
   const v = liveState(), el = $('#live'), low = v.ok && v.left <= Math.max(5, v.stock * .15);
   el.className = 'live ' + (!v.set || !v.open ? 'off' : v.left <= 0 ? 'out' : low ? 'low' : 'on');
-  $('#liveTitle').textContent = !v.set ? 'Jualan hari ini belum dibuka' : !v.open ? 'Jualan di gerai: TUTUP' : v.left <= 0 ? 'Jualan hari ini: HABIS' : low ? 'Jualan dibuka · hampir habis' : 'Jualan di gerai: DIBUKA';
+  $('#liveTitle').innerHTML = `<span class="liveTag">${!v.set || !v.open ? 'TUTUP' : v.left <= 0 ? 'HABIS' : 'LIVE'}</span> ` + esc(!v.set ? 'Jualan hari ini belum dibuka' : !v.open ? 'Jualan di gerai: TUTUP' : v.left <= 0 ? 'Jualan hari ini: HABIS' : low ? 'Jualan dibuka · hampir habis' : 'Jualan di gerai: DIBUKA');
   $('#liveSub').textContent = v.set ? `${v.sold} dijual daripada ${v.stock}${LV.updatedAt ? ' · kemas kini ' + new Date(LV.updatedAt).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : ''}${LV.tehStock ? ` · teh tinggal ${v.teh}` : ''}` : 'Kedai akan kemas kini stok apabila mula berniaga. Pre-order untuk esok tetap dibuka.';
+  $('#partChips').innerHTML = v.set && v.byPart ? partChip('Peha atas + bawah', v.lp, v.sp, v) + partChip('Dada + sayap', v.ld, v.sd, v) : '';
   $('#liveBar').style.width = (v.stock ? v.left / v.stock * 100 : 0) + '%'; $('#liveBar').style.background = v.left <= 0 ? 'var(--red)' : low ? 'var(--gold)' : 'var(--ok)';
   $('#liveBig').innerHTML = `${v.set ? v.left : '—'}<small>baki ayam hari ini</small>`;
   const lb = $('#liveBtn'); lb.disabled = !v.ok; lb.style.opacity = v.ok ? 1 : .5;
   if (!v.ok && otype === 'live') { otype = 'pre'; $$('#otype button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'pre')); fillDates(); drawSummary(); }
-  $('#otypeNote').textContent = otype === 'live' ? `Tempahan untuk hari ini, ditolak terus daripada baki ${v.left} ayam di gerai.` : v.ok ? 'Pre-order untuk esok atau hari seterusnya. Mahu makan hari ini? Pilih sesi live.' : 'Pre-order dibuka sehari awal. Sesi live dibuka apabila kedai mula berniaga dan masih ada baki.';
+  $('#otypeNote').textContent = otype === 'live' ? (v.byPart ? `Tempahan untuk hari ini. Baki di gerai: peha ${v.lp}, dada ${v.ld}.` : `Tempahan untuk hari ini, ditolak terus daripada baki ${v.left} ayam di gerai.`) : v.ok ? 'Pre-order untuk esok atau hari seterusnya. Mahu makan hari ini? Pilih sesi live.' : 'Pre-order dibuka sehari awal. Sesi live dibuka apabila kedai mula berniaga dan masih ada baki.';
   if (me && me.isAdmin) {
-    $('#lKpi').innerHTML = [['Baki', v.set ? v.left : '—'], ['Walk-in', v.walkin], ['Tempahan hari ini', v.reserved], ['Teh tinggal', v.set ? v.teh : '—']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+    $('#lKpi').innerHTML = [['Baki peha', v.set ? (v.byPart ? v.lp : '—') : '—'], ['Baki dada', v.set ? (v.byPart ? v.ld : '—') : '—'], ['Walk-in', v.walkin], ['Tempahan hari ini', v.reserved], ['Teh tinggal', v.set ? v.teh : '—']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
     $('#lToggle').textContent = v.set && LV.open !== false ? 'Tutup jualan' : 'Buka semula jualan'; $('#lToggle').disabled = !v.set;
-    if (document.activeElement !== $('#lStock')) $('#lStock').value = v.set ? v.stock : '';
+    if (document.activeElement !== $('#lPeha')) $('#lPeha').value = v.set ? (v.byPart ? v.sp : (+LV.stock || 0)) : '';
+    if (document.activeElement !== $('#lDada')) $('#lDada').value = v.set ? (v.byPart ? v.sd : 0) : '';
     if (document.activeElement !== $('#lTeh')) $('#lTeh').value = v.set ? (+LV.tehStock || 0) : '';
   }
 }
 let lq = Promise.resolve();
 const liveUpd = fn => { lq = lq.then(() => { const ch = fn(); if (ch) return store.updateLive(ch); }).catch(e => toast('Gagal kemas kini: ' + e.message)); };
-function syncReserved() { if (!(me && me.isAdmin) || LV.date !== today() || !adminLoaded) return; const r = reservedToday(); if (r !== (+LV.reserved || 0)) liveUpd(() => r !== (+LV.reserved || 0) ? { reserved: r } : null); }
+function syncReserved() {
+  if (!(me && me.isAdmin) || LV.date !== today() || !adminLoaded) return;
+  const r = reservedToday(), rp = resPartsToday();
+  if (r !== (+LV.reserved || 0) || rp.peha !== (+LV.resPeha || 0) || rp.dada !== (+LV.resDada || 0))
+    liveUpd(() => { const r2 = reservedToday(), p2 = resPartsToday(); return (r2 !== (+LV.reserved || 0) || p2.peha !== (+LV.resPeha || 0) || p2.dada !== (+LV.resDada || 0)) ? { reserved: r2, resPeha: p2.peha, resDada: p2.dada } : null; });
+}
 async function startDay() {
-  const st = +$('#lStock').value || 0; if (!st) return toast('Masukkan stok ayam dahulu');
-  try { await store.setLive({ date: today(), open: true, stock: st, tehStock: +$('#lTeh').value || 0, walkin: 0, walkinTeh: 0, reserved: reservedToday() }); toast('Jualan hari ini dibuka'); } catch (e) { toast('Gagal buka jualan: ' + e.message); }
+  const sp = +$('#lPeha').value || 0, sd = +$('#lDada').value || 0; if (!sp && !sd) return toast('Masukkan stok peha dan/atau dada dahulu');
+  const rp = resPartsToday();
+  try { await store.setLive({ date: today(), open: true, stockPeha: sp, stockDada: sd, stock: sp + sd, tehStock: +$('#lTeh').value || 0, walkinPeha: 0, walkinDada: 0, walkin: 0, walkinTeh: 0, reserved: reservedToday(), resPeha: rp.peha, resDada: rp.dada }); toast('Jualan hari ini dibuka'); } catch (e) { toast('Gagal buka jualan: ' + e.message); }
 }
 
 /* ---------------- jualan harian ---------------- */
 let lastDailyKey = '';
 function saveDailyFromLive() {
   if (!(me && me.isAdmin) || !LV.date) return;
-  const o = { walkin: +LV.walkin || 0, walkinTeh: +LV.walkinTeh || 0, stock: +LV.stock || 0, tehStock: +LV.tehStock || 0, priceAla: S.priceAla, priceTeh: S.priceTeh };
+  const o = { walkin: +LV.walkin || 0, walkinPeha: +LV.walkinPeha || 0, walkinDada: +LV.walkinDada || 0, walkinTeh: +LV.walkinTeh || 0, stock: +LV.stock || 0, tehStock: +LV.tehStock || 0, priceAla: S.priceAla, priceTeh: S.priceTeh };
   const k = LV.date + JSON.stringify(o); if (k === lastDailyKey) return; lastDailyKey = k;
   store.saveDaily(LV.date, o);
 }
@@ -503,7 +532,7 @@ function adText(t) {
   const url = appUrl(), next = dLabel(ymd(minDate())), cut = fmtTime(S.cutoff), v = liveState();
   const price = `Nasi Ayam Gepuk Sambal Kacang Gajus: RM${S.priceAla}\nSet Ayam Gepuk + Teh Tarik Nekman: RM${S.priceSet}`;
   const take = `Ambil sendiri PERCUMA di ${S.stallName || 'Gerai MDK Alor Pongsu'}.` + (S.delivery ? ' Penghantaran sekitar Alor Pongsu juga tersedia.' : '');
-  if (t === 'live') return `*AYAM GEPUK NEKMAN ADA SEKARANG*\n\nJualan di ${S.stallName || 'gerai'} sedang dibuka${v.set && v.ok ? `, tinggal ${v.left} ayam lagi` : ''}.\n\n${price}\n\nDatang terus ke gerai, atau tempah sesi live dalam apps dan ambil tanpa beratur:\n${url}`;
+  if (t === 'live') return `*AYAM GEPUK NEKMAN ADA SEKARANG*\n\nJualan di ${S.stallName || 'gerai'} sedang dibuka${v.set && v.ok ? `, tinggal ${v.left} ayam lagi` : ''}.${v.set && v.byPart ? `\nPeha atas + bawah: ${v.lp > 0 ? v.lp : 'HABIS'}\nDada + sayap: ${v.ld > 0 ? v.ld : 'HABIS'}` : ''}\n\n${price}\n\nDatang terus ke gerai, atau tempah sesi live dalam apps dan ambil tanpa beratur:\n${url}`;
   if (t === 'last') return `*PANGGILAN TERAKHIR: PRE-ORDER ${next.toUpperCase()}*\n\nTempahan Ayam Gepuk Nekman untuk ${next} ditutup jam ${cut} ini.\n\n${price}\n\n${take}\nBayar tunai semasa ambil atau QR DuitNow.\n\nTempah sekarang, tak perlu daftar akaun:\n${url}`;
   if (t === 'cuti') return `*NOTIS CUTI AYAM GEPUK NEKMAN*\n\n${S.closedMsg || $('#holMsg').value.trim() || 'Kedai bercuti buat sementara waktu.'}\n${(S.reopen || $('#holDate').value) ? 'Kami buka semula pada ' + dLabel(S.reopen || $('#holDate').value) + '.' : 'Tarikh buka semula akan dimaklumkan.'}\n\nPre-order boleh dibuat semula melalui apps apabila kedai dibuka:\n${url}\n\nTerima kasih atas sokongan anda.`;
   return `*PRE-ORDER AYAM GEPUK NEKMAN DIBUKA*\n\nTempah hari ini, makan ${next}.\n\n${price}\n\n${take}\nBayar tunai semasa ambil atau QR DuitNow.\nTempahan untuk esok ditutup jam ${cut}.\n\nTempah di sini, tak perlu daftar akaun:\n${url}`;
@@ -607,6 +636,8 @@ function bind() {
   $('#meSave').onclick = async () => { try { await store.saveProfile($('#meName').value.trim(), $('#mePhone').value.trim()); $('#meMsg').textContent = 'Profil disimpan.'; onUserLite(); } catch (e) { $('#meMsg').textContent = e.message; } };
   $('#pwChange').onclick = async () => { const a = $('#pwNew').value, b = $('#pwNew2').value; if (a.length < 6) return $('#meMsg').textContent = 'Kata laluan sekurang-kurangnya 6 aksara.'; if (a !== b) return $('#meMsg').textContent = 'Kata laluan tidak sama.'; try { await store.changePassword(a); $('#pwNew').value = $('#pwNew2').value = ''; $('#meMsg').textContent = 'Kata laluan ditukar.'; } catch (e) { $('#meMsg').textContent = e.message; } };
 
+  $('#partBox').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b) return; const k = b.dataset.p, o = k === 'peha' ? 'dada' : 'peha', d = +b.dataset.d;
+    if (d > 0 && parts[o] > 0) { parts[k]++; parts[o]--; } else if (d < 0 && parts[k] > 0) { parts[k]--; parts[o]++; } drawSummary(); };
   $('#menu').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.dataset.k; q[k] = Math.max(0, Math.min(50, q[k] + +b.dataset.d)); drawMenu(); drawSummary(); };
   $('#method').onclick = e => { const b = e.target.closest('button'); if (!b || b.classList.contains('hide')) return; if (b.dataset.v === 'delivery' && !S.delivery) return; setMethod(b.dataset.v); drawSummary(); };
   $('#pickPt').onchange = drawSummary;
@@ -645,9 +676,9 @@ function bind() {
   $('#sLoc').oninput = () => { const p = parseCoord($('#sLoc').value); $('#sLocMsg').textContent = p ? `Koordinat dibaca: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}. Tekan Simpan tetapan.` : ($('#sLoc').value ? 'Tidak dapat baca koordinat. Guna pautan penuh google.com/maps, bukan pautan pendek.' : ''); if (p) { $('#sLat').value = p.lat; $('#sLng').value = p.lng; } };
   $('#sGps').onclick = () => { if (!navigator.geolocation) return toast('GPS tidak disokong.'); navigator.geolocation.getCurrentPosition(p => { $('#sLat').value = p.coords.latitude.toFixed(7); $('#sLng').value = p.coords.longitude.toFixed(7); $('#sLocMsg').textContent = 'Lokasi GPS dibaca. Tekan Simpan tetapan.'; }, () => toast('Tidak dapat mengesan lokasi.'), { enableHighAccuracy: true, timeout: 15000 }); };
   $('#lStart').onclick = startDay;
-  $('#lSave').onclick = () => { if (LV.date !== today()) return startDay(); liveUpd(() => ({ stock: +$('#lStock').value || 0, tehStock: +$('#lTeh').value || 0 })); toast('Stok dikemas kini'); };
+  $('#lSave').onclick = () => { if (LV.date !== today()) return startDay(); liveUpd(() => { const sp = +$('#lPeha').value || 0, sd = +$('#lDada').value || 0; return { stockPeha: sp, stockDada: sd, stock: sp + sd, tehStock: +$('#lTeh').value || 0 }; }); toast('Stok dikemas kini'); };
   $('#lToggle').onclick = () => liveUpd(() => ({ open: LV.open === false }));
-  $('#v-admin').addEventListener('click', e => { const b = e.target.closest('button[data-w],button[data-t]'); if (!b) return; if (LV.date !== today()) return toast('Tekan Mula jualan hari ini dahulu'); const w = b.dataset.w, t = b.dataset.t; liveUpd(() => w ? { walkin: Math.max(0, (+LV.walkin || 0) + +w) } : { walkinTeh: Math.max(0, (+LV.walkinTeh || 0) + +t) }); });
+  $('#v-admin').addEventListener('click', e => { const b = e.target.closest('button[data-w],button[data-t]'); if (!b) return; if (LV.date !== today()) return toast('Tekan Mula jualan hari ini dahulu'); const w = b.dataset.w, t = b.dataset.t, part = b.dataset.part; liveUpd(() => { if (t) return { walkinTeh: Math.max(0, (+LV.walkinTeh || 0) + +t) }; const k = part === 'dada' ? 'walkinDada' : 'walkinPeha', o = k === 'walkinDada' ? 'walkinPeha' : 'walkinDada', nv = Math.max(0, (+LV[k] || 0) + +w); return { [k]: nv, walkin: nv + (+LV[o] || 0) }; }); });
   $('#radar').onclick = e => { const id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return; selId = id; drawAdmin(); highlightRow(id); };
   $('#tbl').onchange = e => { const id = e.target.dataset.st; if (!id) return; const o = all.find(x => x.id === id); o && patch(o, { status: e.target.value }); };
   $('#tbl').onclick = async e => {

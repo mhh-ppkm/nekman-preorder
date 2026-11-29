@@ -170,3 +170,25 @@ button,a,input,select,textarea{touch-action:manipulation}
 @media(max-width:600px){.adPrev{max-width:100%}.holiday .holTop .btn{width:100%!important}}
 
 .btn.del{color:var(--red);border-color:#f0b8ad}
+
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.part{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+@media(max-width:520px){.parts{grid-template-columns:minmax(0,1fr)}}
+
+/* papan live berkedip */
+.liveTag{display:inline-block;font:800 12px "Nunito Sans",system-ui,sans-serif;letter-spacing:.5px;background:#9ca3af;color:#fff;border-radius:6px;padding:2px 7px;margin-right:6px;vertical-align:2px}
+.live.on .liveTag{background:var(--ok)}.live.low .liveTag{background:var(--gold);color:#2a1a12}.live.out .liveTag{background:var(--red)}
+.partChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.partChip{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:6px 12px;font-weight:800;font-size:15px;background:#dff3e5;color:#1d6b37;border:2px solid transparent;white-space:nowrap}
+.partChip b{font:800 22px "Baloo 2",system-ui,sans-serif;line-height:1}
+.partChip.low{background:var(--gold2);color:#7a4b00;border-color:var(--gold)}
+.partChip.out{background:var(--red2);color:var(--red);border-color:var(--red)}
+.partChip.off{background:var(--line);color:var(--mute)}
+@keyframes liveGlow{0%,100%{box-shadow:0 0 0 0 rgba(47,143,78,.0);border-color:var(--ok)}50%{box-shadow:0 0 0 6px rgba(47,143,78,.22);border-color:#5cc27f}}
+@keyframes lowGlow{0%,100%{box-shadow:0 0 0 0 rgba(227,160,25,0);border-color:var(--gold)}50%{box-shadow:0 0 0 7px rgba(227,160,25,.35);border-color:#ffcf5a}}
+@keyframes tagBlink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes chipBlink{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.live.on{animation:liveGlow 2s ease-in-out infinite}
+.live.low{animation:lowGlow 1s ease-in-out infinite}
+.live.on .liveTag,.live.low .liveTag{animation:tagBlink 1s steps(2,start) infinite}
+.partChip.low,.partChip.out.blink{animation:chipBlink .9s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.live.on,.live.low,.live.on .liveTag,.live.low .liveTag,.partChip.low,.partChip.out.blink{animation:none}}

@@ -41,7 +41,8 @@
 <section class="band" id="liveBand" style="padding-bottom:0"><div class="wrap">
  <div class="closedBanner hide" id="closedBanner" role="status"><b id="cbTitle">Kedai sedang bercuti</b><span id="cbSub"></span></div>
  <div class="live off" id="live"><span class="dot" aria-hidden="true"></span>
-  <div><b id="liveTitle" style="font-size:18px">Jualan di gerai hari ini</b><div class="note" id="liveSub">Menunggu kemas kini daripada kedai…</div><div class="meter"><i id="liveBar" style="width:0"></i></div></div>
+  <div><b id="liveTitle" style="font-size:18px"><span class="liveTag" id="liveTag">LIVE</span> Jualan di gerai hari ini</b><div class="note" id="liveSub">Menunggu kemas kini daripada kedai…</div><div class="meter"><i id="liveBar" style="width:0"></i></div>
+   <div class="partChips" id="partChips"></div></div>
   <div class="big" id="liveBig">—<small>baki ayam</small></div>
  </div>
 </div></section>
@@ -65,6 +66,14 @@
    <h2>Pilih menu</h2>
    <p class="note" id="cutNote">Tempahan dibuat hari ini, dihantar esok.</p>
    <div class="menu" id="menu"></div>
+   <div class="chit" id="partBox" style="margin-bottom:6px">
+    <b>Pilih bahagian ayam</b>
+    <p class="note" style="margin:2px 0 8px">Untuk penyediaan dapur. Jumlah peha dan dada mesti sama dengan bilangan ayam yang ditempah (<span id="partPax">0</span>).</p>
+    <div class="parts">
+     <div class="part"><div><b>Peha</b><div class="note">Peha atas + bawah</div></div><span class="qty"><button type="button" data-p="peha" data-d="-1" aria-label="Kurang peha">−</button><output id="pPeha">0</output><button type="button" data-p="peha" data-d="1" aria-label="Tambah peha">+</button></span></div>
+     <div class="part"><div><b>Dada</b><div class="note">Dada + sayap</div></div><span class="qty"><button type="button" data-p="dada" data-d="-1" aria-label="Kurang dada">−</button><output id="pDada">0</output><button type="button" data-p="dada" data-d="1" aria-label="Tambah dada">+</button></span></div>
+    </div>
+   </div>
    <h3 style="margin-top:8px">Jenis tempahan</h3>
    <div class="seg" id="otype" style="margin-top:8px"><button aria-pressed="true" data-v="pre">Pre-order (dibuka sehari awal)</button><button aria-pressed="false" data-v="live" id="liveBtn">Hari ini · sesi live</button></div>
    <p class="note" id="otypeNote"></p>
@@ -221,10 +230,11 @@
   <h2>Kaunter jualan live hari ini</h2>
   <p>Kemas kini stok dan jualan di gerai di sini. Semua yang membuka apps nampak baki secara langsung. Tempahan sesi live ditolak terus daripada stok, dan pre-order untuk hari ini dikira semula setiap kali halaman admin dibuka.</p>
   <div class="counter" style="margin-top:10px">
-   <div><label for="lStock">Stok ayam dimasak hari ini</label><input id="lStock" type="number" min="0" inputmode="numeric">
+   <div><div class="row" style="gap:0 10px"><div><label for="lPeha">Stok peha atas + bawah</label><input id="lPeha" type="number" min="0" inputmode="numeric"></div><div><label for="lDada">Stok dada + sayap</label><input id="lDada" type="number" min="0" inputmode="numeric"></div></div>
     <label for="lTeh">Stok teh (botol)</label><input id="lTeh" type="number" min="0" inputmode="numeric">
     <div class="cbtn"><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button></div></div>
-   <div><b>Jual di kaunter (walk-in) · ayam</b><div class="cbtn"><button class="btn alt" data-w="-1">−1</button><button class="btn" data-w="1">+1</button><button class="btn" data-w="5">+5</button></div>
+   <div><b>Jualan kaunter · Peha atas + bawah</b><div class="cbtn"><button class="btn alt" data-w="-1" data-part="peha">−1</button><button class="btn" data-w="1" data-part="peha">+1</button><button class="btn" data-w="5" data-part="peha">+5</button></div>
+    <b style="display:block;margin-top:12px">Jualan kaunter · Dada + sayap</b><div class="cbtn"><button class="btn alt" data-w="-1" data-part="dada">−1</button><button class="btn" data-w="1" data-part="dada">+1</button><button class="btn" data-w="5" data-part="dada">+5</button></div>
     <b style="display:block;margin-top:12px">Teh walk-in</b><div class="cbtn"><button class="btn alt" data-t="-1">−1</button><button class="btn" data-t="1">+1</button><button class="btn" data-t="5">+5</button></div></div>
    <div><div class="kpis" id="lKpi"></div>
     <div class="cbtn"><button class="btn alt" id="lToggle">Tutup jualan</button></div></div>
@@ -234,7 +244,7 @@
   <div><label for="aDate">Tarikh penghantaran</label><input type="date" id="aDate"></div>
   <div><label for="aSlot">Slot</label><select id="aSlot"><option value="">Semua slot</option></select></div>
   <div><label for="aQ">Cari nama / telefon / no. pesanan</label><input id="aQ" placeholder="Cari"></div>
-  <div style="flex:0 0 auto;display:flex;gap:8px"><button class="btn alt" id="csv">Salin CSV</button><button class="btn alt" id="csvDl">Muat turun CSV</button><button class="btn alt" id="delBatal" style="color:var(--red)">Padam semua Batal</button></div>
+  <div style="flex:1 1 100%;display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="csv">Salin CSV</button><button class="btn alt" id="csvDl">Muat turun CSV</button><button class="btn alt" id="delBatal" style="color:var(--red)">Padam semua Batal</button></div>
  </div>
  <p class="note" id="aStatus" role="status" style="margin-top:8px"></p>
  <div class="kpis" id="kpis" style="margin-top:12px"></div>

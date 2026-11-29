@@ -82,7 +82,7 @@ async function firebaseStore() {
     watchLive(cb) { return F.onSnapshot(d('live', 'today'), s => cb(s.exists() ? s.data() : {}), () => cb({})); },
     async setLive(o) { try { await F.setDoc(d('live', 'today'), { ...o, updatedAt: nowIso() }); } catch (e) { throw err(e); } },
     async updateLive(o) { try { await F.updateDoc(d('live', 'today'), { ...o, updatedAt: nowIso() }); } catch (e) { throw err(e); } },
-    async reserveLive(pax) { try { await F.updateDoc(d('live', 'today'), { reserved: F.increment(pax) }); } catch (e) { /* admin akan menyelaras */ } },
+    async reserveLive(pax, peha = 0, dada = 0) { try { await F.updateDoc(d('live', 'today'), { reserved: F.increment(pax), resPeha: F.increment(peha), resDada: F.increment(dada) }); } catch (e) { /* admin akan menyelaras */ } },
 
     async createOrder(o) { try { await F.setDoc(d('orders', o.id), o); } catch (e) { throw err(e); } },
     watchMyOrders(uid, cb) { return F.onSnapshot(F.query(F.collection(db, 'orders'), F.where('uid', '==', uid)), s => cb(s.docs.map(x => x.data())), () => cb([])); },
@@ -159,7 +159,7 @@ function localStore() {
     watchLive(cb) { return sub(() => cb(clone(db.live))); },
     async setLive(o) { db.live = { ...clone(o), updatedAt: nowIso() }; commit(); },
     async updateLive(o) { if (!db.live.date) throw new Error('Jualan hari ini belum dimulakan.'); Object.assign(db.live, clone(o), { updatedAt: nowIso() }); commit(); },
-    async reserveLive(pax) { if (db.live.date) { db.live.reserved = (+db.live.reserved || 0) + pax; commit(); } },
+    async reserveLive(pax, peha = 0, dada = 0) { if (db.live.date) { db.live.reserved = (+db.live.reserved || 0) + pax; db.live.resPeha = (+db.live.resPeha || 0) + peha; db.live.resDada = (+db.live.resDada || 0) + dada; commit(); } },
 
     async createOrder(o) { await delay(); db.orders[o.id] = clone(o); commit(); },
     watchMyOrders(uid, cb) { return sub(() => cb(Object.values(db.orders).filter(o => o.uid === uid).map(clone))); },
