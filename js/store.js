@@ -1,6 +1,6 @@
 // Lapisan data: Firebase (dalam talian) atau localStorage (mod demo).
 // Kedua-duanya memberi API yang sama kepada app.js.
-import { FIREBASE_CONFIG, ADMIN_EMAILS, DEMO_ACCOUNTS, DEFAULT_SETTINGS } from './config.js';
+import { FIREBASE_CONFIG, ADMIN_EMAILS, DEMO_ACCOUNTS, DEFAULT_SETTINGS } from './config.js?v=20261130b';
 
 const FB_VER = '10.12.2';
 const isAdminEmail = e => ADMIN_EMAILS.map(x => x.toLowerCase().trim()).includes(String(e || '').toLowerCase().trim());
@@ -48,7 +48,11 @@ async function firebaseStore() {
       'auth/requires-recent-login': 'Sila log keluar dan log masuk semula sebelum menukar kata laluan.',
       'auth/too-many-requests': 'Terlalu banyak cubaan. Cuba lagi sebentar.', 'permission-denied': 'Tiada kebenaran. Semak firestore.rules dan senarai emel admin.'
     };
-    return new Error(m[e && e.code] || (e && e.message) || 'Ralat tidak diketahui');
+    const raw = String((e && (e.message || e.code)) || '');
+    if (/referer|referrer|API_KEY_HTTP_REFERRER_BLOCKED|api-key-not-valid|API key not valid/i.test(raw)) return new Error('Laman ini disekat oleh tetapan API key di Google Cloud. Semak senarai Website restrictions (mesti ada https://mhh-ppkm.github.io/*).');
+    if (/permission|insufficient/i.test(raw) && !m[e && e.code]) return new Error('Tiada kebenaran menyimpan. Pastikan rules terkini sudah di-Publish di Firebase.');
+    if (/admin-restricted-operation|operation-not-allowed/i.test(raw)) return new Error('Kaedah log masuk belum diaktifkan di Firebase (Authentication → Sign-in method).');
+    return new Error(m[e && e.code] || raw || 'Ralat tidak diketahui');
   };
 
   return {

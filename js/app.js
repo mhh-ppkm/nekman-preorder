@@ -1,5 +1,6 @@
 // Ayam Gepuk Nekman · aplikasi pre-order (pembeli + admin)
-import { createStore, DEFAULT_SETTINGS, localGuestId } from './store.js';
+import { createStore, DEFAULT_SETTINGS, localGuestId } from './store.js?v=20261130b';
+const APP_VER = '20261130b';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -360,6 +361,32 @@ function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup'
 function csvCopy() { navigator.clipboard.writeText(csvText().slice(1)).then(() => toast('CSV disalin, tampal ke Excel')).catch(() => toast('Tidak dapat salin')); }
 function csvDownload() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText()], { type: 'text/csv;charset=utf-8' })); a.download = `nekman-${$('#aDate').value || 'pesanan'}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 
+/* ---------------- pesanan akan datang & amaran pesanan baharu ---------------- */
+let knownIds = new Set(), userPickedDate = false, newCount = 0;
+function beep() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const ac = beep.ac || (beep.ac = new C()); [0, .18, .36].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = i === 2 ? 1175 : 880; g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .16); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .17); }); } catch (e) {} }
+function onOrdersArrived(list, first) {
+  const fresh = list.filter(o => !knownIds.has(o.id));
+  list.forEach(o => knownIds.add(o.id));
+  if (first) {
+    // tarikh lalai: tarikh terdekat (hari ini ke hadapan) yang ada pesanan
+    if (!userPickedDate) { const up = [...new Set(list.filter(o => o.date >= today() && o.status !== 'batal').map(o => o.date))].sort(); if (up.length) $('#aDate').value = up[0]; }
+  } else if (fresh.length) {
+    newCount += fresh.length; const o = fresh[fresh.length - 1];
+    toast(`Pesanan baharu: ${o.name} · ${dLabel(o.date)} · ${o.pax} ayam`);
+    beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    document.title = `(${newCount}) Pesanan baharu · Nekman`;
+    $('#newBadge').innerHTML = `<span class="pill out blinkPill">${newCount} pesanan baharu</span>`;
+  }
+  drawDateChips();
+}
+function clearNew() { newCount = 0; document.title = 'Ayam Gepuk Nekman · Pre-Order'; $('#newBadge').innerHTML = ''; }
+function drawDateChips() {
+  const el = $('#dateChips'); if (!el) return;
+  const cnt = {}; for (const o of all) if (o.date >= today() && o.status !== 'batal') { cnt[o.date] = cnt[o.date] || { n: 0, pax: 0 }; cnt[o.date].n++; cnt[o.date].pax += +o.pax || 0; }
+  const days = Object.keys(cnt).sort(), cur = $('#aDate').value;
+  el.innerHTML = days.length ? days.map(d => `<button type="button" class="dchip ${d === cur ? 'on' : ''}" data-date="${d}"><b>${esc(d === today() ? 'Hari ini' : dLabel(d))}</b><span>${cnt[d].n} pesanan · ${cnt[d].pax} ayam</span></button>`).join('') : '<p class="note">Tiada pesanan akan datang lagi.</p>';
+}
+
 /* ---------------- padam pesanan ---------------- */
 let pendingDel = [];
 function askDelete(list) {
@@ -617,7 +644,7 @@ function onUser(u) {
   if (u && u.isAdmin) {
     const from = ymd(new Date(Date.now() - 120 * 864e5)), st = $('#aStatus'); st.textContent = 'Memuat pesanan…';
     const tm = setTimeout(() => st.textContent = 'Data belum dapat dicapai. Semak sambungan internet.', 10000);
-    unsubAll = store.watchAllOrders(from, list => { clearTimeout(tm); all = list; adminLoaded = true; st.textContent = 'Dikemas kini secara langsung · ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }); drawAdmin(); drawLive(); syncReserved(); drawSales(); }, e => { clearTimeout(tm); st.textContent = 'Ralat memuat data: ' + e.message; });
+    unsubAll = store.watchAllOrders(from, list => { clearTimeout(tm); const first = !adminLoaded; all = list; adminLoaded = true; onOrdersArrived(list, first); st.textContent = `Dikemas kini secara langsung · ${new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })} · ${store.mode === 'online' ? 'Dalam talian (Firebase)' : 'MOD DEMO: data di peranti ini sahaja'} · versi ${APP_VER}`; drawAdmin(); drawLive(); syncReserved(); drawSales(); }, e => { clearTimeout(tm); st.textContent = 'Ralat memuat data: ' + e.message; });
     if (unsubDaily) unsubDaily(); unsubDaily = store.watchDaily(from, list => { daily = {}; for (const x of list) daily[x.date] = x; drawSales(); });
   }
   drawMine(); drawSummary(); drawLive();
@@ -663,7 +690,8 @@ function bind() {
   $('#delBatal').onclick = () => askDelete(view().filter(o => o.status === 'batal'));
   $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.add('hide'); };
 
-  $('#aDate').oninput = drawAdmin; $('#aSlot').onchange = drawAdmin; $('#aQ').oninput = drawAdmin; $('#csv').onclick = csvCopy; $('#csvDl').onclick = csvDownload;
+  $('#aDate').oninput = () => { userPickedDate = true; drawAdmin(); drawDateChips(); };
+  $('#dateChips').onclick = e => { const b = e.target.closest('[data-date]'); if (!b) return; userPickedDate = true; $('#aDate').value = b.dataset.date; clearNew(); drawAdmin(); drawDateChips(); }; $('#aSlot').onchange = drawAdmin; $('#aQ').oninput = drawAdmin; $('#csv').onclick = csvCopy; $('#csvDl').onclick = csvDownload;
   $('#saveSet').onclick = saveSet;
   $('#holBtn').onclick = toggleHoliday;
   $('#holMsg').onchange = $('#holDate').onchange = () => { if (adType === 'cuti') refreshAd(true); };
