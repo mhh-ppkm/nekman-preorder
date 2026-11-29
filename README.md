@@ -83,6 +83,18 @@ Contoh dua admin: `['admin@nekman.my', 'cikmas@gmail.com']`.
 4. Semak no. rujukan atau resit QR, tekan butang bayaran untuk tandakan **Dibayar**, dan tukar status (Disahkan → Dimasak → Dalam hantaran → Selesai).
 5. **Muat turun CSV** untuk rekod jualan dalam Excel.
 
+## Butang cuti
+
+Di bahagian paling atas tab **Admin**, tekan **Tutup untuk cuti** untuk menghentikan semua tempahan baharu. Isi mesej (contoh "Cuti Hari Raya") dan tarikh buka semula jika mahu. Pembeli akan nampak jalur merah "Kedai sedang bercuti" dan butang Hantar tempahan dikunci. Tekan **Buka semula pre-order** apabila kedai kembali dibuka.
+
+## Iklan WhatsApp Status
+
+Dalam tab **Admin → Iklan WhatsApp Status**:
+1. Pilih jenis iklan: **Pre-order dibuka**, **Ada di gerai sekarang**, **Panggilan terakhir** atau **Notis cuti**.
+2. Teks iklan dijana sendiri dengan harga, tarikh, baki ayam dan pautan apps. Boleh diubah sebelum dihantar.
+3. **Kongsi gambar** (di telefon): pilih WhatsApp → **Status Saya**. Gambar 1080 × 1920 lengkap dengan logo, gambar ayam, harga dan kod QR ke apps.
+4. **Salin teks** atau **Hantar ke WhatsApp** untuk group, kenalan atau Facebook.
+
 ## Peraturan tempahan
 
 - **Pre-order** dibuka sehari awal dan ditutup pada jam yang ditetapkan (lalai 9:00 malam). Pembeli pilih **bayar tunai semasa ambil** (terus hantar tempahan) atau **QR DuitNow** (isi no. rujukan).

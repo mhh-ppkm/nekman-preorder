@@ -53,6 +53,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Ringkasan jualan harian (walk-in di kaunter): admin sahaja
+    match /daily/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Resit bayaran (gambar dimampatkan)
     match /receipts/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);

@@ -26,9 +26,10 @@
   </div>
   <nav role="tablist">
    <button role="tab" data-tab="order" aria-selected="true">Tempah</button>
-   <button role="tab" data-tab="mine" aria-selected="false">Pesanan saya</button>
+   <button role="tab" data-tab="mine" aria-selected="false">Pesanan</button>
    <button role="tab" data-tab="account" aria-selected="false" class="hide" id="tabAccount">Akaun</button>
    <button role="tab" data-tab="admin" aria-selected="false" class="hide" id="tabAdmin">Admin</button>
+   <button role="tab" data-tab="sales" aria-selected="false" class="hide" id="tabSales">Jualan</button>
   </nav>
  </div>
 </header>
@@ -38,6 +39,7 @@
 </div>
 <main>
 <section class="band" id="liveBand" style="padding-bottom:0"><div class="wrap">
+ <div class="closedBanner hide" id="closedBanner" role="status"><b id="cbTitle">Kedai sedang bercuti</b><span id="cbSub"></span></div>
  <div class="live off" id="live"><span class="dot" aria-hidden="true"></span>
   <div><b id="liveTitle" style="font-size:18px">Jualan di gerai hari ini</b><div class="note" id="liveSub">Menunggu kemas kini daripada kedai…</div><div class="meter"><i id="liveBar" style="width:0"></i></div></div>
   <div class="big" id="liveBig">—<small>baki ayam</small></div>
@@ -130,6 +132,48 @@
  <div id="mineList" style="margin-top:12px"></div>
 </div></section>
 
+<!-- ============ JUALAN HARIAN ============ -->
+<section id="v-sales" class="band hide"><div class="wrap">
+ <div class="tools">
+  <div><label for="rFrom">Dari</label><input type="date" id="rFrom"></div>
+  <div><label for="rTo">Hingga</label><input type="date" id="rTo"></div>
+  <div style="flex:0 0 auto"><label data-empty>&nbsp;</label><div class="seg" id="rQuick"><button type="button" data-d="7" aria-pressed="true">7 hari</button><button type="button" data-d="14" aria-pressed="false">14 hari</button><button type="button" data-d="30" aria-pressed="false">30 hari</button></div></div>
+  <div style="flex:0 0 auto"><label data-empty>&nbsp;</label><button class="btn alt" id="rCsv" type="button">Muat turun CSV</button></div>
+ </div>
+ <p class="note" id="rNote" style="margin-top:8px"></p>
+ <div class="kpis" id="rKpi" style="margin-top:12px"></div>
+ <div class="card" style="margin-top:18px">
+  <h2>Jualan harian (RM)</h2>
+  <p class="note">Bar bertindan: pre-order, sesi live dan jualan walk-in di kaunter.</p>
+  <div class="chartBox tall"><canvas id="cDaily" aria-label="Carta jualan harian" role="img"></canvas></div>
+ </div>
+ <div class="grid2" style="margin-top:18px">
+  <div class="card">
+   <h2>Ayam terjual berbanding stok</h2>
+   <div class="chartBox"><canvas id="cPax" aria-label="Graf ayam terjual dan stok" role="img"></canvas></div>
+  </div>
+  <div class="card">
+   <h2>Jualan ikut slot masa</h2>
+   <div class="chartBox"><canvas id="cSlot" aria-label="Carta jualan ikut slot" role="img"></canvas></div>
+  </div>
+ </div>
+ <div class="grid2" style="margin-top:18px">
+  <div class="card">
+   <h2>Jenis jualan (ayam)</h2>
+   <div class="chartBox"><canvas id="cType" aria-label="Carta jenis jualan" role="img"></canvas></div>
+  </div>
+  <div class="card">
+   <h2>Kaedah bayaran (RM)</h2>
+   <div class="chartBox"><canvas id="cPayChart" aria-label="Carta kaedah bayaran" role="img"></canvas></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:18px">
+  <h2>Ringkasan setiap hari</h2>
+  <div class="scroll" style="margin-top:10px"><table class="list stack" id="rTbl"><thead><tr><th>Tarikh</th><th>Pesanan</th><th>Ayam (online)</th><th>Walk-in</th><th>Jumlah ayam</th><th>Teh</th><th>Jualan (RM)</th><th>Belum bayar</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <p class="note" style="margin-top:8px">Walk-in dikira daripada kaunter jualan live (ayam × harga ala carte, teh × harga teh). Pesanan berstatus Batal tidak dikira.</p>
+ </div>
+</div></section>
+
 <!-- ============ AKAUN ============ -->
 <section id="v-account" class="band hide"><div class="wrap auth">
  <div class="card" id="authOut">
@@ -165,6 +209,14 @@
 <!-- ============ ADMIN ============ -->
 
 <section id="v-admin" class="band hide"><div class="wrap">
+ <div class="card holiday" id="holCard" style="margin-bottom:18px">
+  <div class="holTop"><div><h2 id="holTitle">Kedai dibuka</h2><p class="note" id="holSub">Pembeli boleh membuat pre-order seperti biasa.</p></div>
+   <button class="btn big" id="holBtn" type="button" style="width:auto">Tutup untuk cuti</button></div>
+  <div class="row" id="holForm">
+   <div><label for="holMsg">Mesej kepada pembeli (pilihan)</label><input id="holMsg" placeholder="Contoh: Cuti Hari Raya, terima kasih atas sokongan"></div>
+   <div><label for="holDate">Tarikh buka semula (pilihan)</label><input id="holDate" type="date"></div>
+  </div>
+ </div>
  <div class="card" style="margin-bottom:18px">
   <h2>Kaunter jualan live hari ini</h2>
   <p>Kemas kini stok dan jualan di gerai di sini. Semua yang membuka apps nampak baki secara langsung. Tempahan sesi live ditolak terus daripada stok, dan pre-order untuk hari ini dikira semula setiap kali halaman admin dibuka.</p>
@@ -212,6 +264,24 @@
  </div>
 
  <div class="grid2" style="margin-top:18px">
+  <div class="card" style="grid-column:1/-1" id="adCard">
+   <h2>Iklan WhatsApp Status</h2>
+   <p>Pilih jenis iklan, semak teks, kemudian kongsi gambar ke WhatsApp Status atau salin teks untuk group dan Facebook. Harga, tarikh, baki ayam dan pautan apps diisi sendiri.</p>
+   <div class="seg" id="adType" style="margin-top:10px"><button type="button" data-v="pre" aria-pressed="true">Pre-order dibuka</button><button type="button" data-v="live" aria-pressed="false">Ada di gerai sekarang</button><button type="button" data-v="last" aria-pressed="false">Panggilan terakhir</button><button type="button" data-v="cuti" aria-pressed="false">Notis cuti</button></div>
+   <div class="grid2" style="margin-top:14px">
+    <div>
+     <label for="adText">Teks iklan (boleh diubah)</label>
+     <textarea id="adText" style="min-height:260px"></textarea>
+     <div class="cbtn"><button class="btn" id="adCopy" type="button">Salin teks</button><a class="btn wa" id="adWa" href="#" target="_blank" rel="noopener">Hantar ke WhatsApp</a></div>
+     <p class="note" id="adNote">WhatsApp Status: tekan Kongsi gambar, pilih WhatsApp, kemudian pilih Status Saya. Teks boleh ditampal sebagai kapsyen.</p>
+    </div>
+    <div>
+     <label>Gambar untuk Status (1080 × 1920)</label>
+     <div class="adPrev"><canvas id="adCanvas" width="1080" height="1920" aria-label="Pratonton gambar iklan WhatsApp Status" role="img"></canvas></div>
+     <div class="cbtn"><button class="btn" id="adShare" type="button">Kongsi gambar</button><button class="btn alt" id="adSave" type="button">Simpan gambar</button></div>
+    </div>
+   </div>
+  </div>
   <div class="card">
    <h2>Import tempahan WhatsApp</h2>
    <p>Jika ada pelanggan menghantar tempahan melalui WhatsApp, tampal mesej itu di sini. Baris bermula dengan KOD akan dibaca dan pesanan dimasukkan ke senarai.</p>
@@ -248,6 +318,8 @@
 <div class="toast hide" id="toast"></div>
 <div class="modal hide" id="modal"><div class="box"><div id="modalBody"></div><button class="btn alt" id="modalClose" style="margin-top:12px;width:100%">Tutup</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/vendor/qrcode.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

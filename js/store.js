@@ -89,7 +89,9 @@ async function firebaseStore() {
     watchAllOrders(fromDate, cb, onErr) { return F.onSnapshot(F.query(F.collection(db, 'orders'), F.where('date', '>=', fromDate)), s => cb(s.docs.map(x => x.data())), e => onErr && onErr(err(e))); },
     async updateOrder(id, ch) { try { await F.updateDoc(d('orders', id), ch); } catch (e) { throw err(e); } },
     async saveReceipt(id, uid, data) { try { await F.setDoc(d('receipts', id), { uid, data, at: nowIso() }); } catch (e) { throw err(e); } },
-    async getReceipt(id) { const s = await F.getDoc(d('receipts', id)); return s.exists() ? s.data().data : null; }
+    async getReceipt(id) { const s = await F.getDoc(d('receipts', id)); return s.exists() ? s.data().data : null; },
+    watchDaily(fromDate, cb) { return F.onSnapshot(F.query(F.collection(db, 'daily'), F.where('date', '>=', fromDate)), s => cb(s.docs.map(x => x.data())), () => cb([])); },
+    async saveDaily(date, o) { try { await F.setDoc(d('daily', date), { ...o, date, updatedAt: nowIso() }, { merge: true }); } catch (e) { console.warn('saveDaily', e); } }
   };
 }
 
@@ -163,7 +165,9 @@ function localStore() {
     watchAllOrders(fromDate, cb) { return sub(() => cb(Object.values(db.orders).filter(o => o.date >= fromDate).map(clone))); },
     async updateOrder(id, ch) { if (!db.orders[id]) throw new Error('Pesanan tidak dijumpai.'); Object.assign(db.orders[id], clone(ch)); commit(); },
     async saveReceipt(id, uid, data) { db.receipts[id] = { uid, data, at: nowIso() }; try { commit(); } catch (e) { delete db.receipts[id]; throw new Error('Storan pelayar penuh.'); } },
-    async getReceipt(id) { return db.receipts[id] ? db.receipts[id].data : null; }
+    async getReceipt(id) { return db.receipts[id] ? db.receipts[id].data : null; },
+    watchDaily(fromDate, cb) { return sub(() => cb(Object.values(db.daily || {}).filter(x => x.date >= fromDate).map(clone))); },
+    async saveDaily(date, o) { db.daily ||= {}; db.daily[date] = { ...(db.daily[date] || {}), ...clone(o), date, updatedAt: nowIso() }; commit(); }
   };
 }
 

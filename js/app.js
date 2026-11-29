@@ -11,7 +11,7 @@ const ST = { baru: ['Baru', '#e3a019'], sah: ['Disahkan', '#2563a8'], masak: ['D
 const LIVE_SLOT = 'Segera (sesi live)';
 
 let store = null, me = null, guestUid = null, S = { ...DEF }, LV = {};
-let all = [], mine = [], selId = null, unsubMine = null, unsubAll = null;
+let all = [], mine = [], selId = null, unsubMine = null, unsubAll = null, unsubDaily = null, daily = {};
 const q = { set: 1, ala: 0, teh: 0 };
 let method = 'pickup', pos = null, buyerPos = null, otype = 'pre', authMode = 'in';
 
@@ -54,13 +54,14 @@ new MutationObserver(() => { for (const c of document.querySelectorAll('.stack t
 
 /* ---------------- navigasi ---------------- */
 function go(tab) {
-  if (tab === 'admin' && !(me && me.isAdmin)) tab = 'account';
+  if ((tab === 'admin' || tab === 'sales') && !(me && me.isAdmin)) tab = 'account';
   $$('nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
-  ['order', 'mine', 'account', 'admin'].forEach(v => $('#v-' + v).classList.toggle('hide', v !== tab));
+  ['order', 'mine', 'account', 'admin', 'sales'].forEach(v => $('#v-' + v).classList.toggle('hide', v !== tab));
   try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   requestAnimationFrame(() => {
     if (tab === 'order') { drawSummary(); pickMap && pickMap.invalidateSize(); }
-    if (tab === 'admin') { drawAdmin(); drawLive(); adminMap && adminMap.invalidateSize(); }
+    if (tab === 'admin') { drawAdmin(); drawLive(); drawClosed(); refreshAd(); adminMap && adminMap.invalidateSize(); }
+    if (tab === 'sales') drawSales();
   });
 }
 
@@ -184,7 +185,7 @@ function drawSummary() {
   const qr = $('#cPay').value === 'QR';
   $('#qrBox').classList.toggle('hide', !qr); $('#qrAmt').textContent = rm(c.total);
   const src = qrSrc(); const img = $('#qrImg img');
-  if (!img || img.dataset.src !== src) $('#qrImg').innerHTML = `<img data-src="${esc(src)}" src="${esc(src)}" alt="QR DuitNow Ayam Gepuk Nekman" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#fff"><button type="button" class="btn alt" id="qrBig" style="margin-top:6px;width:100%">Buka QR saiz penuh</button>`;
+  if (!img || img.dataset.src !== src) $('#qrImg').innerHTML = `<img data-src="${esc(src)}" src="${esc(src)}" alt="QR DuitNow Ayam Gepuk Nekman" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#fff"><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn alt" id="qrBig" style="flex:1">Besarkan QR</button><a class="btn alt" id="qrSave" href="${esc(src)}" download="QR-Nekman.jpg" style="flex:1">Simpan QR</a></div><p class="note" style="margin-top:6px">Tip: tekan Simpan QR, buka Touch 'n Go atau apps bank, pilih Scan → ikon gambar, kemudian pilih QR yang disimpan.</p>`;
   $('#payNote').textContent = !qr ? (method === 'pickup' ? 'Bayar tunai semasa ambil makanan. Tempahan terus dihantar tanpa perlu bayar dahulu.' : 'Bayar tunai semasa makanan sampai.') : qr ? (S.bank ? 'Akaun: ' + S.bank + '.' : '') : 'Sediakan wang tunai semasa makanan sampai.';
   radar($('#miniRadar'), pos && method === 'delivery' ? [{ lat: pos.lat, lng: pos.lng, color: c.ok ? '#2f8f4e' : '#c8321e', pulse: 1, tag: 'Anda', label: 'Lokasi anda' }] : []);
 }
@@ -256,7 +257,7 @@ async function submit() {
     saveLocalOrder(o); rememberBuyer(o.name, o.phone); if (!me) watchMine(o.uid);
     $('#cRef').value = ''; $('#cRcpt').value = ''; $('#cNote').value = '';
   } catch (e) { m.textContent = 'Gagal hantar: ' + e.message; }
-  finally { submitting = false; btn.disabled = false; btn.textContent = 'Hantar tempahan'; }
+  finally { submitting = false; btn.disabled = !S.open; btn.textContent = 'Hantar tempahan'; }
 }
 
 /* ---------------- pesanan saya (tanpa log masuk) ---------------- */
@@ -381,6 +382,180 @@ async function startDay() {
   try { await store.setLive({ date: today(), open: true, stock: st, tehStock: +$('#lTeh').value || 0, walkin: 0, walkinTeh: 0, reserved: reservedToday() }); toast('Jualan hari ini dibuka'); } catch (e) { toast('Gagal buka jualan: ' + e.message); }
 }
 
+/* ---------------- jualan harian ---------------- */
+let lastDailyKey = '';
+function saveDailyFromLive() {
+  if (!(me && me.isAdmin) || !LV.date) return;
+  const o = { walkin: +LV.walkin || 0, walkinTeh: +LV.walkinTeh || 0, stock: +LV.stock || 0, tehStock: +LV.tehStock || 0, priceAla: S.priceAla, priceTeh: S.priceTeh };
+  const k = LV.date + JSON.stringify(o); if (k === lastDailyKey) return; lastDailyKey = k;
+  store.saveDaily(LV.date, o);
+}
+const charts = {};
+const C = { red: '#c8321e', gold: '#e3a019', ink: '#2a1a12', green: '#2f8f4e', blue: '#2563a8', mute: '#bba48f' };
+function rangeDays() { const a = $('#rFrom').value, b = $('#rTo').value; if (!a || !b || a > b) return []; const out = []; const d = new Date(a + 'T00:00'), e = new Date(b + 'T00:00'); let g = 0; while (d <= e && g++ < 400) { out.push(ymd(d)); d.setDate(d.getDate() + 1); } return out; }
+function setRange(n) { const t = new Date(); $('#rTo').value = ymd(t); const f = new Date(); f.setDate(f.getDate() - (n - 1)); $('#rFrom').value = ymd(f); $$('#rQuick button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === n)); }
+function salesData() {
+  const days = rangeDays(), set = new Set(days);
+  const ord = all.filter(o => set.has(o.date) && o.status !== 'batal');
+  const rows = days.map(d => {
+    const x = ord.filter(o => o.date === d), dl = daily[d] || (LV.date === d ? { walkin: +LV.walkin || 0, walkinTeh: +LV.walkinTeh || 0, stock: +LV.stock || 0 } : {});
+    const pa = dl.priceAla ?? S.priceAla, pt = dl.priceTeh ?? S.priceTeh;
+    const sum = (arr, k) => arr.reduce((a, o) => a + (+o[k] || 0), 0);
+    const pre = x.filter(o => o.type !== 'live'), live = x.filter(o => o.type === 'live');
+    const wk = +dl.walkin || 0, wt = +dl.walkinTeh || 0, wRM = wk * pa + wt * pt;
+    return { d, orders: x.length, paxOnline: sum(x, 'pax'), paxPre: sum(pre, 'pax'), paxLive: sum(live, 'pax'), walkin: wk, walkTeh: wt, teh: sum(x, 'set') + sum(x, 'teh') + wt,
+      rmPre: sum(pre, 'total'), rmLive: sum(live, 'total'), rmWalk: wRM, fee: sum(x, 'fee'), stock: +dl.stock || 0,
+      rmQR: sum(x.filter(o => o.pay === 'QR'), 'total'), rmCash: sum(x.filter(o => o.pay !== 'QR'), 'total') + wRM,
+      unpaid: sum(x.filter(o => !o.paid), 'total') };
+  });
+  const slots = {}; for (const o of ord) slots[o.slot || '—'] = (slots[o.slot || '—'] || 0) + (+o.pax || 0);
+  return { days, rows, slots };
+}
+const shortDay = d => { const t = new Date(d + 'T00:00'); return t.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' }); };
+function mkChart(id, cfg) {
+  const el = $('#' + id); if (!el) return;
+  if (typeof window.Chart === 'undefined') { el.parentElement.innerHTML = '<div class="chartMsg">Carta tidak dapat dimuat. Semak sambungan internet dan muat semula.</div>'; return; }
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  try { charts[id] = new Chart(el, cfg); } catch (e) { console.warn('chart', id, e); }
+}
+function drawSales() {
+  if (!(me && me.isAdmin) || $('#v-sales').classList.contains('hide')) return;
+  const { days, rows, slots } = salesData();
+  if (!days.length) { $('#rNote').textContent = 'Pilih julat tarikh yang sah.'; return; }
+  const T = k => rows.reduce((a, r) => a + r[k], 0);
+  const rm_ = T('rmPre') + T('rmLive') + T('rmWalk'), ayam = T('paxOnline') + T('walkin');
+  const active = rows.filter(r => r.paxOnline + r.walkin > 0), best = rows.reduce((b, r) => (r.rmPre + r.rmLive + r.rmWalk) > (b ? b.rmPre + b.rmLive + b.rmWalk : -1) ? r : b, null);
+  $('#rNote').textContent = `${days.length} hari (${shortDay(days[0])} – ${shortDay(days[days.length - 1])}) · ${active.length} hari ada jualan`;
+  $('#rKpi').innerHTML = [['Jumlah jualan', rm(rm_)], ['Ayam terjual', ayam], ['Purata sehari', rm(active.length ? rm_ / active.length : 0)], ['Pesanan online', T('orders')], ['Walk-in kaunter', T('walkin')], ['Teh terjual', T('teh')], ['Belum bayar', rm(T('unpaid'))], ['Hari terbaik', best && (best.rmPre + best.rmLive + best.rmWalk) > 0 ? shortDay(best.d) : '—']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  const labels = days.map(shortDay), grid = { color: 'rgba(122,100,85,.15)' }, tick = { color: '#7a6455' };
+  const base = (extra = {}) => ({ responsive: true, maintainAspectRatio: false, animation: { duration: 300 }, plugins: { legend: { labels: { color: '#7a6455', boxWidth: 12 } }, tooltip: { mode: 'index', intersect: false } }, ...extra });
+  mkChart('cDaily', { type: 'bar', data: { labels, datasets: [
+    { label: 'Pre-order', data: rows.map(r => r.rmPre), backgroundColor: C.red, stack: 's' },
+    { label: 'Sesi live', data: rows.map(r => r.rmLive), backgroundColor: C.gold, stack: 's' },
+    { label: 'Walk-in', data: rows.map(r => r.rmWalk), backgroundColor: C.ink, stack: 's' }] },
+    options: base({ scales: { x: { stacked: true, grid: { display: false }, ticks: tick }, y: { stacked: true, beginAtZero: true, grid, ticks: { ...tick, callback: v => 'RM' + v } } },
+      plugins: { legend: { labels: { color: '#7a6455', boxWidth: 12 } }, tooltip: { mode: 'index', intersect: false, callbacks: { label: c => `${c.dataset.label}: ${rm(c.raw)}`, footer: it => 'Jumlah: ' + rm(it.reduce((a, c) => a + c.raw, 0)) } } } }) });
+  mkChart('cPax', { type: 'line', data: { labels, datasets: [
+    { label: 'Ayam terjual', data: rows.map(r => r.paxOnline + r.walkin), borderColor: C.red, backgroundColor: 'rgba(200,50,30,.12)', fill: true, tension: .3, pointRadius: 3 },
+    { label: 'Stok dimasak', data: rows.map(r => r.stock || null), borderColor: C.green, borderDash: [6, 4], pointRadius: 2, spanGaps: true }] },
+    options: base({ scales: { x: { grid: { display: false }, ticks: tick }, y: { beginAtZero: true, grid, ticks: { ...tick, precision: 0 } } } }) });
+  const sk = Object.keys(slots);
+  mkChart('cSlot', { type: 'bar', data: { labels: sk.length ? sk : ['Tiada data'], datasets: [{ label: 'Ayam', data: sk.length ? sk.map(k => slots[k]) : [0], backgroundColor: C.gold, borderRadius: 6 }] },
+    options: base({ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid, ticks: { ...tick, precision: 0 } }, y: { grid: { display: false }, ticks: tick } } }) });
+  const ty = [T('paxPre'), T('paxLive'), T('walkin')];
+  mkChart('cType', { type: 'doughnut', data: { labels: ['Pre-order', 'Sesi live', 'Walk-in'], datasets: [{ data: ty, backgroundColor: [C.red, C.gold, C.ink], borderWidth: 2, borderColor: '#fff' }] },
+    options: base({ cutout: '58%', plugins: { legend: { position: 'bottom', labels: { color: '#7a6455', boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.label}: ${c.raw} ayam (${ayam ? Math.round(c.raw / ayam * 100) : 0}%)` } } } }) });
+  const pq = T('rmQR'), pc = T('rmCash');
+  mkChart('cPayChart', { type: 'doughnut', data: { labels: ['Tunai', 'QR DuitNow'], datasets: [{ data: [pc, pq], backgroundColor: [C.green, C.blue], borderWidth: 2, borderColor: '#fff' }] },
+    options: base({ cutout: '58%', plugins: { legend: { position: 'bottom', labels: { color: '#7a6455', boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.label}: ${rm(c.raw)} (${pc + pq ? Math.round(c.raw / (pc + pq) * 100) : 0}%)` } } } }) });
+  $('#rTbl tbody').innerHTML = [...rows].reverse().map(r => `<tr><td>${esc(dLabel(r.d))}</td><td class="n">${r.orders}</td><td class="n">${r.paxOnline}</td><td class="n">${r.walkin}</td><td class="n"><b>${r.paxOnline + r.walkin}</b></td><td class="n">${r.teh}</td><td class="n"><b>${rm(r.rmPre + r.rmLive + r.rmWalk)}</b></td><td class="n">${rm(r.unpaid)}</td></tr>`).join('');
+  $('#rTbl tfoot').innerHTML = `<tr><td>Jumlah</td><td class="n">${T('orders')}</td><td class="n">${T('paxOnline')}</td><td class="n">${T('walkin')}</td><td class="n">${ayam}</td><td class="n">${T('teh')}</td><td class="n">${rm(rm_)}</td><td class="n">${rm(T('unpaid'))}</td></tr>`;
+}
+function salesCsv() {
+  const { rows } = salesData();
+  const H = ['tarikh', 'pesanan', 'ayam_online', 'ayam_preorder', 'ayam_live', 'walkin', 'jumlah_ayam', 'teh', 'rm_preorder', 'rm_live', 'rm_walkin', 'rm_jumlah', 'caj_hantar', 'rm_tunai', 'rm_qr', 'belum_bayar', 'stok'];
+  const t = '﻿' + [H.join(',')].concat(rows.map(r => [r.d, r.orders, r.paxOnline, r.paxPre, r.paxLive, r.walkin, r.paxOnline + r.walkin, r.teh, r.rmPre.toFixed(2), r.rmLive.toFixed(2), r.rmWalk.toFixed(2), (r.rmPre + r.rmLive + r.rmWalk).toFixed(2), r.fee.toFixed(2), r.rmCash.toFixed(2), r.rmQR.toFixed(2), r.unpaid.toFixed(2), r.stock].join(','))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = `jualan-nekman-${$('#rFrom').value}-hingga-${$('#rTo').value}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- cuti / buka kedai ---------------- */
+const fmtTime = t => { const [h, m] = String(t || '21:00').split(':').map(Number); const h12 = ((h + 11) % 12) + 1; return `${h12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}`; };
+function drawClosed() {
+  const closed = !S.open, b = $('#closedBanner');
+  b.classList.toggle('hide', !closed);
+  if (closed) { $('#cbTitle').textContent = 'Kedai sedang bercuti'; $('#cbSub').textContent = [S.closedMsg, S.reopen ? 'Pre-order dibuka semula pada ' + dLabel(S.reopen) + '.' : 'Tempahan ditutup buat sementara waktu.'].filter(Boolean).join(' '); }
+  $('#submit').disabled = closed || submitting; if (closed) $('#formMsg').textContent = 'Tempahan ditutup sementara kerana kedai bercuti.'; else if ($('#formMsg').textContent.startsWith('Tempahan ditutup sementara')) $('#formMsg').textContent = '';
+  const c = $('#holCard'); if (!c) return;
+  c.className = 'card holiday ' + (closed ? 'closed' : 'open');
+  $('#holTitle').textContent = closed ? 'Kedai sedang bercuti' : 'Kedai dibuka';
+  $('#holSub').textContent = closed ? 'Tiada tempahan baharu boleh dibuat. Tekan Buka semula apabila sedia menerima pre-order.' : 'Pembeli boleh membuat pre-order seperti biasa. Tekan Tutup untuk cuti untuk menghentikan tempahan baharu.';
+  $('#holBtn').textContent = closed ? 'Buka semula pre-order' : 'Tutup untuk cuti';
+  $('#holBtn').classList.toggle('alt', false); $('#holBtn').style.background = closed ? 'var(--ok)' : 'var(--red)';
+  if (document.activeElement !== $('#holMsg')) $('#holMsg').value = S.closedMsg || '';
+  if (document.activeElement !== $('#holDate')) $('#holDate').value = S.reopen || '';
+}
+async function toggleHoliday() {
+  const b = $('#holBtn'); b.disabled = true;
+  const closing = !!S.open;
+  const n = { ...S, open: !closing, closedMsg: $('#holMsg').value.trim().slice(0, 160), reopen: closing ? ($('#holDate').value || '') : '' };
+  try { await store.saveSettings(n); toast(closing ? 'Kedai ditutup. Tempahan baharu dihentikan.' : 'Kedai dibuka semula. Pre-order kembali aktif.'); }
+  catch (e) { toast('Gagal simpan: ' + e.message); }
+  finally { b.disabled = false; }
+}
+
+/* ---------------- iklan WhatsApp Status ---------------- */
+let adType = 'pre', adDirty = false;
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+function adText(t) {
+  const url = appUrl(), next = dLabel(ymd(minDate())), cut = fmtTime(S.cutoff), v = liveState();
+  const price = `Nasi Ayam Gepuk Sambal Kacang Gajus: RM${S.priceAla}\nSet Ayam Gepuk + Teh Tarik Nekman: RM${S.priceSet}`;
+  const take = `Ambil sendiri PERCUMA di ${S.stallName || 'Gerai MDK Alor Pongsu'}.` + (S.delivery ? ' Penghantaran sekitar Alor Pongsu juga tersedia.' : '');
+  if (t === 'live') return `*AYAM GEPUK NEKMAN ADA SEKARANG*\n\nJualan di ${S.stallName || 'gerai'} sedang dibuka${v.set && v.ok ? `, tinggal ${v.left} ayam lagi` : ''}.\n\n${price}\n\nDatang terus ke gerai, atau tempah sesi live dalam apps dan ambil tanpa beratur:\n${url}`;
+  if (t === 'last') return `*PANGGILAN TERAKHIR: PRE-ORDER ${next.toUpperCase()}*\n\nTempahan Ayam Gepuk Nekman untuk ${next} ditutup jam ${cut} ini.\n\n${price}\n\n${take}\nBayar tunai semasa ambil atau QR DuitNow.\n\nTempah sekarang, tak perlu daftar akaun:\n${url}`;
+  if (t === 'cuti') return `*NOTIS CUTI AYAM GEPUK NEKMAN*\n\n${S.closedMsg || $('#holMsg').value.trim() || 'Kedai bercuti buat sementara waktu.'}\n${(S.reopen || $('#holDate').value) ? 'Kami buka semula pada ' + dLabel(S.reopen || $('#holDate').value) + '.' : 'Tarikh buka semula akan dimaklumkan.'}\n\nPre-order boleh dibuat semula melalui apps apabila kedai dibuka:\n${url}\n\nTerima kasih atas sokongan anda.`;
+  return `*PRE-ORDER AYAM GEPUK NEKMAN DIBUKA*\n\nTempah hari ini, makan ${next}.\n\n${price}\n\n${take}\nBayar tunai semasa ambil atau QR DuitNow.\nTempahan untuk esok ditutup jam ${cut}.\n\nTempah di sini, tak perlu daftar akaun:\n${url}`;
+}
+const imgCache = {};
+const loadImg = src => imgCache[src] || (imgCache[src] = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }));
+function wrapLines(g, text, maxW) { const words = String(text).split(/\s+/), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawQR(g, text, x, y, size) {
+  if (typeof window.qrcode !== 'function') { g.fillStyle = '#2a1a12'; g.font = '800 26px "Nunito Sans", sans-serif'; g.fillText('QR', x + size / 2 - 20, y + size / 2); return; }
+  const q = window.qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(), cell = size / (n + 2);
+  g.fillStyle = '#fff'; g.fillRect(x, y, size, size); g.fillStyle = '#2a1a12';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(Math.floor(x + (c + 1) * cell), Math.floor(y + (r + 1) * cell), Math.ceil(cell), Math.ceil(cell));
+}
+let adDrawToken = 0;
+async function drawAd() {
+  const cv = $('#adCanvas'); if (!cv || !(me && me.isAdmin)) return;
+  const token = ++adDrawToken, g = cv.getContext('2d'), W = 1080, H = 1920, t = adType, v = liveState();
+  try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  let logo = null, food = null; try { [logo, food] = await Promise.all([loadImg('assets/logo.svg'), loadImg('assets/ayam.jpg')]); } catch (e) {}
+  if (token !== adDrawToken) return;
+  const H1 = '800 {s}px "Baloo 2", "Nunito Sans", system-ui, sans-serif', B = '{w} {s}px "Nunito Sans", system-ui, sans-serif';
+  const f = (tpl, sz, w = 800) => tpl.replace('{s}', sz).replace('{w}', w);
+  g.fillStyle = t === 'cuti' ? '#2a1a12' : '#c8321e'; g.fillRect(0, 0, W, H);
+  if (logo) { const lw = 500, lh = lw * logo.height / logo.width; g.drawImage(logo, (W - lw) / 2, 50, lw, lh); }
+  const title = { pre: 'PRE-ORDER DIBUKA', live: 'ADA DI GERAI SEKARANG', last: 'PANGGILAN TERAKHIR', cuti: 'KEDAI BERCUTI' }[t];
+  const sub = t === 'pre' ? 'Tempah hari ini, makan ' + dLabel(ymd(minDate())) : t === 'live' ? (v.set && v.ok ? `Tinggal ${v.left} ayam lagi hari ini` : 'Jualan di gerai sedang dibuka') : t === 'last' ? `Pre-order ditutup jam ${fmtTime(S.cutoff)} ini` : ((S.reopen || $('#holDate').value) ? 'Buka semula ' + dLabel(S.reopen || $('#holDate').value) : 'Tarikh buka semula akan dimaklumkan');
+  g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = f(H1, 96);
+  let y = 440; for (const ln of wrapLines(g, title, 960)) { g.fillText(ln, W / 2, y); y += 96; }
+  g.fillStyle = '#ffe3a3'; g.font = f(B, 44, 800); for (const ln of wrapLines(g, sub, 960)) { g.fillText(ln, W / 2, y + 6); y += 54; }
+  const py = Math.max(y + 36, 640), ph = 1450 - py;
+  g.save(); rrect(g, 70, py, 940, ph, 44); g.clip();
+  if (food) { const r = Math.max(940 / food.width, ph / food.height), w = food.width * r, h = food.height * r; g.drawImage(food, 70 + (940 - w) / 2, py + (ph - h) / 2, w, h); } else { g.fillStyle = '#e3a019'; g.fillRect(70, py, 940, ph); }
+  if (t === 'cuti') { g.fillStyle = 'rgba(42,26,18,.55)'; g.fillRect(70, py, 940, ph); g.fillStyle = '#fff'; g.font = f(B, 46, 800); let yy = py + ph / 2 - 30; for (const ln of wrapLines(g, S.closedMsg || $('#holMsg').value.trim() || 'Terima kasih atas sokongan anda', 820)) { g.fillText(ln, W / 2, yy); yy += 58; } }
+  g.restore();
+  if (t !== 'cuti') {
+    const chips = [[`Nasi Ayam Gepuk RM${S.priceAla}`, '#ffffff', '#c8321e'], [`Set + Teh Nekman RM${S.priceSet}`, '#f6c21a', '#2a1a12']];
+    g.font = f(H1, 46); let cy = 1480;
+    for (const [txt, bg, fg] of chips) { const w = g.measureText(txt).width + 64; g.fillStyle = bg; rrect(g, (W - w) / 2, cy, w, 76, 38); g.fill(); g.fillStyle = fg; g.fillText(txt, W / 2, cy + 54); cy += 92; }
+  }
+  const by = 1680; g.fillStyle = '#ffffff'; rrect(g, 70, by, 940, 200, 32); g.fill();
+  drawQR(g, appUrl(), 86, by + 16, 168);
+  g.textAlign = 'left'; g.fillStyle = '#c8321e'; g.font = f(H1, 44); g.fillText(t === 'cuti' ? 'Simpan pautan apps' : 'Imbas untuk tempah', 282, by + 68);
+  g.fillStyle = '#2a1a12'; g.font = f(B, 26, 800); const host = appUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''); g.fillText(host.length > 44 ? host.slice(0, 43) + '…' : host, 282, by + 112);
+  g.fillStyle = '#6a5547'; g.font = f(B, 26, 600); g.fillText(t === 'cuti' ? 'Pre-order dibuka semula selepas cuti' : 'Ambil percuma · tunai atau QR · tak perlu daftar', 282, by + 152);
+}
+function refreshAd(force) {
+  if (!(me && me.isAdmin) || !$('#adText')) return;
+  if (force || !adDirty) { $('#adText').value = adText(adType); adDirty = false; }
+  $('#adWa').href = 'https://wa.me/?text=' + encodeURIComponent($('#adText').value);
+  drawAd();
+}
+async function shareAd() {
+  const cv = $('#adCanvas'); await drawAd();
+  cv.toBlob(async blob => {
+    if (!blob) return toast('Gagal menjana gambar');
+    const file = new File([blob], `iklan-nekman-${adType}.png`, { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: $('#adText').value }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    saveBlob(blob, file.name); toast('Gambar disimpan. Buka WhatsApp → Status → pilih gambar ini.');
+  }, 'image/png');
+}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+
 /* ---------------- akaun ---------------- */
 let adminLoaded = false;
 function onUser(u) {
@@ -388,7 +563,7 @@ function onUser(u) {
   me = u;
   $('#who').textContent = u ? (u.name || u.email) + (u.isAdmin ? ' · Admin' : '') : '';
   $('#authBtn').textContent = u ? 'Log keluar' : 'Admin';
-  $('#tabAdmin').classList.toggle('hide', !(u && u.isAdmin));
+  $('#tabAdmin').classList.toggle('hide', !(u && u.isAdmin)); $('#tabSales').classList.toggle('hide', !(u && u.isAdmin));
   $('#tabAccount').classList.toggle('hide', !u);
   $('#authOut').classList.toggle('hide', !!u); $('#authIn').classList.toggle('hide', !u);
   if (u) { $('#meEmail').textContent = u.email; $('#meName').value = u.name || ''; $('#mePhone').value = u.phone || '';
@@ -396,9 +571,10 @@ function onUser(u) {
   mine = []; watchMine(u ? u.uid : guestUid);
   if (unsubAll) { unsubAll(); unsubAll = null; } all = []; adminLoaded = false;
   if (u && u.isAdmin) {
-    const from = ymd(new Date(Date.now() - 45 * 864e5)), st = $('#aStatus'); st.textContent = 'Memuat pesanan…';
+    const from = ymd(new Date(Date.now() - 120 * 864e5)), st = $('#aStatus'); st.textContent = 'Memuat pesanan…';
     const tm = setTimeout(() => st.textContent = 'Data belum dapat dicapai. Semak sambungan internet.', 10000);
-    unsubAll = store.watchAllOrders(from, list => { clearTimeout(tm); all = list; adminLoaded = true; st.textContent = 'Dikemas kini secara langsung · ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }); drawAdmin(); drawLive(); syncReserved(); }, e => { clearTimeout(tm); st.textContent = 'Ralat memuat data: ' + e.message; });
+    unsubAll = store.watchAllOrders(from, list => { clearTimeout(tm); all = list; adminLoaded = true; st.textContent = 'Dikemas kini secara langsung · ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }); drawAdmin(); drawLive(); syncReserved(); drawSales(); }, e => { clearTimeout(tm); st.textContent = 'Ralat memuat data: ' + e.message; });
+    if (unsubDaily) unsubDaily(); unsubDaily = store.watchDaily(from, list => { daily = {}; for (const x of list) daily[x.date] = x; drawSales(); });
   }
   drawMine(); drawSummary(); drawLive();
   const cur = (location.hash || '#order').slice(1);
@@ -440,7 +616,17 @@ function bind() {
   $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.add('hide'); };
 
   $('#aDate').oninput = drawAdmin; $('#aSlot').onchange = drawAdmin; $('#aQ').oninput = drawAdmin; $('#csv').onclick = csvCopy; $('#csvDl').onclick = csvDownload;
-  $('#saveSet').onclick = saveSet; $('#impBtn').onclick = importWA;
+  $('#saveSet').onclick = saveSet;
+  $('#holBtn').onclick = toggleHoliday;
+  $('#holMsg').onchange = $('#holDate').onchange = () => { if (adType === 'cuti') refreshAd(true); };
+  $('#adType').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; adType = b.dataset.v; $$('#adType button').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshAd(true); };
+  $('#adText').oninput = () => { adDirty = true; $('#adWa').href = 'https://wa.me/?text=' + encodeURIComponent($('#adText').value); };
+  $('#adCopy').onclick = () => navigator.clipboard.writeText($('#adText').value).then(() => toast('Teks disalin. Tampal di WhatsApp atau Facebook.')).catch(() => toast('Tidak dapat salin'));
+  $('#adShare').onclick = shareAd;
+  $('#adSave').onclick = async () => { await drawAd(); $('#adCanvas').toBlob(b => b && saveBlob(b, `iklan-nekman-${adType}.png`), 'image/png'); };
+  $('#rQuick').onclick = e => { const b = e.target.closest('button[data-d]'); if (!b) return; setRange(+b.dataset.d); drawSales(); };
+  $('#rFrom').oninput = $('#rTo').oninput = () => { $$('#rQuick button').forEach(x => x.setAttribute('aria-pressed', 'false')); drawSales(); };
+  $('#rCsv').onclick = salesCsv; $('#impBtn').onclick = importWA;
   $('#sLoc').oninput = () => { const p = parseCoord($('#sLoc').value); $('#sLocMsg').textContent = p ? `Koordinat dibaca: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}. Tekan Simpan tetapan.` : ($('#sLoc').value ? 'Tidak dapat baca koordinat. Guna pautan penuh google.com/maps, bukan pautan pendek.' : ''); if (p) { $('#sLat').value = p.lat; $('#sLng').value = p.lng; } };
   $('#sGps').onclick = () => { if (!navigator.geolocation) return toast('GPS tidak disokong.'); navigator.geolocation.getCurrentPosition(p => { $('#sLat').value = p.coords.latitude.toFixed(7); $('#sLng').value = p.coords.longitude.toFixed(7); $('#sLocMsg').textContent = 'Lokasi GPS dibaca. Tekan Simpan tetapan.'; }, () => toast('Tidak dapat mengesan lokasi.'), { enableHighAccuracy: true, timeout: 15000 }); };
   $('#lStart').onclick = startDay;
@@ -456,7 +642,7 @@ function bind() {
   };
   new ResizeObserver(() => drawSummary()).observe($('#miniRadar'));
   new ResizeObserver(() => { if (!adminMap) drawAdmin(); }).observe($('#radar'));
-  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['order', 'mine', 'account', 'admin'].includes(t)) go(t); });
+  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['order', 'mine', 'account', 'admin', 'sales'].includes(t)) go(t); });
 }
 function onUserLite() { if (!me) return; me = { ...me, name: $('#meName').value.trim(), phone: $('#mePhone').value.trim() }; $('#who').textContent = (me.name || me.email) + (me.isAdmin ? ' · Admin' : ''); }
 
@@ -493,7 +679,8 @@ async function main() {
   $('#installX').onclick = () => { lsSet('nekman_install_dismiss', String(Date.now())); $('#installBar').classList.add('hide'); };
   if (isIOS() && !isStandalone()) showInstallBar();
   { const t = new Date(); t.setDate(t.getDate() + 1); $('#aDate').value = ymd(t); }
-  applyDelivery(); drawGeo(); fillDates(); drawMenu(); drawSummary(); setForm(); drawMine(); drawLive();
+  setRange(7);
+  applyDelivery(); drawGeo(); drawClosed(); fillDates(); drawMenu(); drawSummary(); setForm(); drawMine(); drawLive();
   initPickMap();
   // jika kebenaran lokasi sudah diberi sebelum ini, kesan terus tanpa pop-up
   try { if (navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(r => { if (r.state === 'granted') askGeo(true); }).catch(() => {}); } catch (e) {}
@@ -506,8 +693,8 @@ async function main() {
     return;
   }
   if (store.mode === 'demo') { $('#modeTag').textContent = 'MOD DEMO'; $('#modeTag').classList.remove('hide'); $('#demoNote').textContent = 'Mod demo: data disimpan dalam pelayar peranti ini sahaja. Akaun admin: admin@nekman.my / Nekman@2026. Pembeli tidak perlu log masuk. Sambung Firebase (lihat README) supaya semua pengguna berkongsi data.'; }
-  store.watchSettings(s => { S = { ...DEF, ...(s || {}) }; applyDelivery(); drawGeo(); fillDates(); drawMenu(); drawSummary(); setForm(); syncPickMap(); drawAdmin(); drawLive(); });
-  store.watchLive(l => { LV = l || {}; drawLive(); syncReserved(); });
+  store.watchSettings(s => { S = { ...DEF, ...(s || {}) }; applyDelivery(); drawGeo(); drawClosed(); refreshAd(); fillDates(); drawMenu(); drawSummary(); setForm(); syncPickMap(); drawAdmin(); drawLive(); });
+  store.watchLive(l => { LV = l || {}; drawLive(); syncReserved(); saveDailyFromLive(); if (adType === 'live') refreshAd(); });
   recallBuyer();
   if (store.mode === 'demo') guestUid = localGuestId();
   store.onAuth(onUser);
