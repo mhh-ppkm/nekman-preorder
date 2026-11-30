@@ -44,7 +44,7 @@ export const DEFAULT_SETTINGS = {
   stallName: "Gerai MDK Alor Pongsu",
   lat: 5.0499324,
   lng: 100.5876831,
-  slots: ["11:00 pagi – 3:00 petang"],
+  slots: ["11:30 pagi – 1:30 tengah hari", "4:30 – 6:30 petang"],
   bands: [ { max: 15, fee: 4 }, { max: 20, fee: 6 }, { max: 25, fee: 8 } ],
   pickups: ["Gerai MDK Alor Pongsu"],
   closed: "",

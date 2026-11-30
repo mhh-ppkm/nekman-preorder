@@ -419,6 +419,7 @@ function partChip(label, left, stock, v) {
   return `<span class="partChip ${cls}">${label} <b>${left <= 0 && v.set ? 'HABIS' : left}</b></span>`;
 }
 function drawLive() {
+  drawPapan();
   const v = liveState(), el = $('#live'), low = v.ok && v.left <= Math.max(5, v.stock * .15);
   el.className = 'live ' + (!v.set || !v.open ? 'off' : v.left <= 0 ? 'out' : low ? 'low' : 'on');
   $('#liveTitle').innerHTML = `<span class="liveTag">${!v.set || !v.open ? 'TUTUP' : v.left <= 0 ? 'HABIS' : 'LIVE'}</span> ` + esc(!v.set ? 'Jualan hari ini belum dibuka' : !v.open ? 'Jualan di gerai: TUTUP' : v.left <= 0 ? 'Jualan hari ini: HABIS' : low ? 'Jualan dibuka · hampir habis' : 'Jualan di gerai: DIBUKA');
@@ -439,6 +440,26 @@ function drawLive() {
     if (document.activeElement !== $('#lTeh')) $('#lTeh').value = v.set ? (+LV.tehStock || 0) : '';
   }
 }
+/* ---------------- paparan papan live (TikTok LIVE / TV) ---------------- */
+let papanQRDone = '';
+function drawPapan() {
+  if (!document.body.classList.contains('papan-mode')) return;
+  const v = liveState(), low = v.ok && v.left <= Math.max(5, v.stock * .15);
+  $('#v-papan').className = 'papan ' + (!v.set || !v.open ? 'off' : v.left <= 0 ? 'out' : low ? 'low' : 'on');
+  $('#pStatus').textContent = !v.set ? 'JUALAN BELUM DIBUKA' : !v.open ? 'JUALAN DITUTUP' : v.left <= 0 ? 'HABIS DIJUAL' : low ? 'LIVE · HAMPIR HABIS' : 'LIVE · JUALAN DIBUKA';
+  const card = (id, valId, left, stock) => { const c = $(id), out = v.set && left <= 0; c.className = 'pCard' + (out ? ' out' : v.set && v.open && left <= Math.max(3, stock * .2) ? ' low' : ''); $(valId).textContent = !v.set ? '—' : out ? 'HABIS' : left; };
+  if (v.byPart || !v.set) { card('#pPehaCard', '#pvPeha', v.lp, v.sp); card('#pDadaCard', '#pvDada', v.ld, v.sd); $('#pDadaCard').style.display = ''; }
+  else { card('#pPehaCard', '#pvPeha', v.left, v.stock); $('#pPehaCard .pLbl').textContent = 'Ayam gepuk'; $('#pDadaCard').style.display = 'none'; }
+  $('#pTeh').textContent = v.set && LV.tehStock ? v.teh : '—'; $('#pAla').textContent = S.priceAla; $('#pSet').textContent = S.priceSet;
+  $('#pTime').textContent = LV.updatedAt ? 'Kemas kini ' + new Date(LV.updatedAt).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
+  const url = appUrl(); $('#pUrl').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  if (papanQRDone !== url) { const cv = $('#pQR'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); drawQR(g, url, 0, 0, cv.width); papanQRDone = url; }
+}
+function setPapan(on) {
+  document.body.classList.toggle('papan-mode', on); $('#v-papan').classList.toggle('hide', !on);
+  if (on) { document.title = 'Papan LIVE · Ayam Gepuk Nekman'; drawPapan(); } else document.title = 'Ayam Gepuk Nekman · Pre-Order';
+}
+
 let lq = Promise.resolve();
 const liveUpd = fn => { lq = lq.then(() => { const ch = fn(); if (ch) return store.updateLive(ch); }).catch(e => toast('Gagal kemas kini: ' + e.message)); };
 function syncReserved() {
@@ -728,7 +749,8 @@ function bind() {
   };
   new ResizeObserver(() => drawSummary()).observe($('#miniRadar'));
   new ResizeObserver(() => { if (!adminMap) drawAdmin(); }).observe($('#radar'));
-  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['order', 'mine', 'account', 'admin', 'sales'].includes(t)) go(t); });
+  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t === 'papan') return setPapan(true); setPapan(false); if (['order', 'mine', 'account', 'admin', 'sales'].includes(t)) go(t); });
+  $('#pFull').onclick = () => { const e = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (e.requestFullscreen ? e.requestFullscreen() : Promise.reject())).catch(() => toast('Skrin penuh tidak disokong. Tekan F11 di komputer.')); };
 }
 function onUserLite() { if (!me) return; me = { ...me, name: $('#meName').value.trim(), phone: $('#mePhone').value.trim() }; $('#who').textContent = (me.name || me.email) + (me.isAdmin ? ' · Admin' : ''); }
 
@@ -784,7 +806,7 @@ async function main() {
   recallBuyer();
   if (store.mode === 'demo') guestUid = localGuestId();
   store.onAuth(onUser);
-  const t = (location.hash || '').slice(1); if (['mine', 'account'].includes(t)) go(t);
+  const t = (location.hash || '').slice(1); if (t === 'papan') setPapan(true); else if (['mine', 'account'].includes(t)) go(t);
   setInterval(() => { fillDates(); drawLive(); }, 60000);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

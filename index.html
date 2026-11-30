@@ -238,7 +238,7 @@
    <div class="crow"><b class="cname">Teh Tarik (botol)</b><div class="cstock"><label for="lTeh" class="sr">Stok teh</label><input id="lTeh" type="number" min="0" inputmode="numeric" placeholder="0"></div>
     <div class="cbtns"><button class="btn alt" data-t="-1" aria-label="Batal 1 jualan teh">Batal 1</button><button class="btn" data-t="1" aria-label="Jual 1 teh">Jual 1</button><button class="btn" data-t="5" aria-label="Jual 5 teh">Jual 5</button></div><b class="cleft" id="cLeftTeh">—</b></div>
   </div>
-  <div class="cbtn" style="margin-top:12px"><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button><button class="btn alt" id="lToggle">Tutup jualan</button></div>
+  <div class="cbtn" style="margin-top:12px"><a class="btn wa" href="#papan" target="_blank" rel="noopener" id="lPapan">Paparan TikTok LIVE / TV</a><button class="btn" id="lStart">Mula jualan hari ini</button><button class="btn alt" id="lSave">Kemas kini stok</button><button class="btn alt" id="lToggle">Tutup jualan</button></div>
   <div class="kpis" id="lKpi" style="margin-top:12px"></div>
  </div>
  <div class="card newOrders" style="margin-bottom:14px">
@@ -331,6 +331,25 @@
  </div>
 </div></section>
 </main>
+<!-- ============ PAPARAN PAPAN LIVE (TikTok LIVE / TV) ============ -->
+<section id="v-papan" class="papan hide" aria-label="Paparan papan jualan live">
+ <div class="pTop">
+  <img src="assets/logo.svg" alt="Ayam Gepuk Nekman" class="pLogo">
+  <div class="pStatus"><span class="pDot"></span><span id="pStatus">JUALAN BELUM DIBUKA</span></div>
+ </div>
+ <div class="pGrid">
+  <div class="pCard" id="pPehaCard"><span class="pLbl">Peha atas + bawah</span><b id="pvPeha">—</b><span class="pSub">baki</span></div>
+  <div class="pCard" id="pDadaCard"><span class="pLbl">Dada + sayap</span><b id="pvDada">—</b><span class="pSub">baki</span></div>
+  <div class="pQR"><canvas id="pQR" width="360" height="360" aria-label="Kod QR untuk tempah"></canvas><b>Imbas untuk tempah</b><span id="pUrl"></span></div>
+ </div>
+ <div class="pBottom">
+  <span>Nasi Ayam Gepuk <b>RM<span id="pAla">12</span></b></span>
+  <span>Set + Teh Nekman <b>RM<span id="pSet">15</span></b></span>
+  <span>Teh tinggal <b id="pTeh">—</b></span>
+  <span class="pTime" id="pTime"></span>
+ </div>
+ <div class="pCtl"><button type="button" id="pFull">Skrin penuh</button><a href="#order" id="pExit">Keluar</a></div>
+</section>
 <div class="toast hide" id="toast"></div>
 <div class="modal hide" id="modal"><div class="box"><div id="modalBody"></div><button class="btn alt" id="modalClose" style="margin-top:12px;width:100%">Tutup</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

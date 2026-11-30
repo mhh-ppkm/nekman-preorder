@@ -95,6 +95,14 @@ Dalam tab **Admin → Iklan WhatsApp Status**:
 3. **Kongsi gambar** (di telefon): pilih WhatsApp → **Status Saya**. Gambar 1080 × 1920 lengkap dengan logo, gambar ayam, harga dan kod QR ke apps.
 4. **Salin teks** atau **Hantar ke WhatsApp** untuk group, kenalan atau Facebook.
 
+## Paparan papan LIVE untuk TikTok LIVE / TV
+
+Buka `https://mhh-ppkm.github.io/nekman-preorder/#papan` (atau tekan **Paparan TikTok LIVE / TV** dalam kaunter jualan live). Skrin penuh memaparkan baki **Peha atas + bawah** dan **Dada + sayap** dalam angka besar, status LIVE berkelip dan kod QR untuk tempah. Angka bertukar sendiri setiap kali Cik Mas menekan Jual 1 / Jual 5 di telefon admin. Paparan ini tidak perlu log masuk.
+
+**TikTok LIVE Studio (komputer):** Add source → **Window capture** (atau Link/Browser jika ada) → pilih tetingkap pelayar yang membuka pautan #papan. Tekan F11 atau butang **Skrin penuh** supaya kemas.
+
+**TikTok LIVE dari telefon:** buka #papan pada tablet atau telefon kedua dan letakkan dalam kamera, atau pasang pada TV gerai.
+
 ## Peraturan tempahan
 
 - **Pre-order** dibuka sehari awal dan ditutup pada jam yang ditetapkan (lalai 9:00 malam). Pembeli pilih **bayar tunai semasa ambil** (terus hantar tempahan) atau **QR DuitNow** (isi no. rujukan).
