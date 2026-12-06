@@ -1,6 +1,6 @@
 // Lapisan data: Firebase (dalam talian) atau localStorage (mod demo).
 // Kedua-duanya memberi API yang sama kepada app.js.
-import { FIREBASE_CONFIG, ADMIN_EMAILS, DEMO_ACCOUNTS, DEFAULT_SETTINGS } from './config.js?v=20261130b';
+import { FIREBASE_CONFIG, ADMIN_EMAILS, DEMO_ACCOUNTS, DEFAULT_SETTINGS } from './config.js?v=20261206a';
 
 const FB_VER = '10.12.2';
 const isAdminEmail = e => ADMIN_EMAILS.map(x => x.toLowerCase().trim()).includes(String(e || '').toLowerCase().trim());
@@ -154,7 +154,7 @@ function localStore() {
     },
     async signOut() { ls.del(SES); fireAuth(); },
     async ensureGuest() { const id = ls.get(SES); return id && db.users[id] ? id : localGuestId(); },
-    async resetPassword() { throw new Error('Mod demo: tiada emel set semula. Guna akaun lalai dalam README.'); },
+    async resetPassword() { throw new Error('Mod demo: tiada emel set semula. Daftar akaun admin baharu.'); },
     async changePassword(pw) { const id = ls.get(SES); if (!db.users[id]) throw new Error('Sila log masuk.'); if (pw.length < 6) throw new Error('Kata laluan sekurang-kurangnya 6 aksara.'); db.users[id].pw = hash(pw); commit(); },
     async saveProfile(name, phone) { const id = ls.get(SES); if (!db.users[id]) throw new Error('Sila log masuk.'); Object.assign(db.users[id], { name, phone }); commit(); return fireAuth(); },
 

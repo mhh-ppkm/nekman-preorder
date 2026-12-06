@@ -25,10 +25,9 @@ export const ADMIN_EMAILS = [
 
 // 3) AKAUN LALAI UNTUK MOD DEMO SAHAJA
 //    (Dalam mod dalam talian, akaun dicipta melalui borang Daftar.)
-export const DEMO_ACCOUNTS = [
-  { email: "admin@nekman.my",   password: "Nekman@2026", name: "Cik Mas (Admin)", phone: "0123456789" },
-  { email: "pembeli@nekman.my", password: "Pembeli123",  name: "Pembeli Contoh",  phone: "0198765432" }
-];
+// Tiada akaun atau kata laluan disimpan dalam kod. Admin didaftar sendiri
+// melalui butang Admin → Daftar admin (kali pertama).
+export const DEMO_ACCOUNTS = [];
 
 // 4) TETAPAN AWAL KEDAI (boleh diubah kemudian dalam tab Admin > Tetapan)
 export const DEFAULT_SETTINGS = {
@@ -44,10 +43,11 @@ export const DEFAULT_SETTINGS = {
   stallName: "Gerai MDK Alor Pongsu",
   lat: 5.0499324,
   lng: 100.5876831,
-  slots: ["11:30 pagi – 1:30 tengah hari", "4:30 – 6:30 petang"],
+  slots: ["11:00 pagi – 12:00 tengah hari", "12:00 – 1:00 petang", "1:00 – 2:00 petang", "2:00 – 3:00 petang", "3:00 – 4:00 petang"],
+  slotsVer: 3,
   bands: [ { max: 15, fee: 4 }, { max: 20, fee: 6 }, { max: 25, fee: 8 } ],
   pickups: ["Gerai MDK Alor Pongsu"],
   closed: "",
-  bank: "MASIDAH BINTI MAT SAAD (DuitNow QR / Touch 'n Go eWallet)",
+  bank: "Ayam Gepuk Nekman (DuitNow QR / Touch 'n Go eWallet)",
   qrImage: "assets/qr.jpg"
 };

@@ -23,11 +23,7 @@ Sistem tempahan dalam talian untuk Nasi Ayam Gepuk Sambal Kacang Gajus dan Teh T
 3. Pergi ke **Settings → Pages**. Di bawah *Build and deployment*, pilih **Deploy from a branch**, branch **main**, folder **/ (root)**, tekan **Save**.
 4. Tunggu 1–2 minit. Laman akan aktif di `https://NAMA-AKAUN.github.io/nekman-preorder/`.
 
-Sebaik dimuat naik, sistem terus berfungsi dalam **MOD DEMO**:
-
-| Akaun | Emel | Kata laluan |
-|---|---|---|
-| Admin (Cik Mas) | `admin@nekman.my` | `Nekman@2026` |
+Sebaik dimuat naik, sistem terus berfungsi dalam **MOD DEMO**. Repositori ini **tidak menyimpan sebarang kata laluan**. Akaun admin didaftar sendiri melalui butang **Admin → Daftar admin (kali pertama)** menggunakan emel admin yang ditetapkan dalam `js/config.js`.
 
 Pembeli **tidak perlu log masuk atau daftar**. Mereka hanya isi nama dan no. telefon semasa menempah. Nama dan nombor itu diingati oleh telefon mereka untuk tempahan seterusnya, dan tab **Pesanan saya** menyenaraikan tempahan yang dibuat dari telefon itu.
 
@@ -65,14 +61,14 @@ Emel admin mesti ditulis di **dua tempat** yang sama:
 - `js/config.js` → `ADMIN_EMAILS`
 - `firestore.rules` → baris `request.auth.token.email.lower() in ['admin@nekman.my']` (tekan **Publish** semula di Firebase)
 
-Contoh dua admin: `['admin@nekman.my', 'cikmas@gmail.com']`.
+Contoh dua admin: `['admin@nekman.my', 'admin2@nekman.my']`.
 
 ## Langkah 3: Tetapan kedai (dalam tab Admin)
 
 - **No. WhatsApp kedai** supaya pembeli boleh sahkan tempahan melalui WhatsApp.
 - **Lokasi gerai:** tampal pautan penuh Google Maps, atau tekan **Guna GPS saya** semasa berada di gerai.
 - **Titik ambil percuma**, **slot masa**, **caj hantar ikut jarak**, **tarikh cuti**, **harga**.
-- **QR DuitNow:** QR atas nama MASIDAH BINTI MAT SAAD sudah dimasukkan. Muat naik gambar QR baharu jika bertukar.
+- **QR DuitNow:** QR kedai sudah dimasukkan. Muat naik gambar QR baharu jika bertukar.
 - Tekan **Simpan tetapan**.
 
 ## Cara guna harian (Cik Mas)

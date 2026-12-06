@@ -1,6 +1,6 @@
 // Ayam Gepuk Nekman · aplikasi pre-order (pembeli + admin)
-import { createStore, DEFAULT_SETTINGS, localGuestId } from './store.js?v=20261130b';
-const APP_VER = '20261130b';
+import { createStore, DEFAULT_SETTINGS, localGuestId } from './store.js?v=20261206a';
+const APP_VER = '20261206a';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,9 +11,10 @@ const AREAS = [['Alor Pongsu (pekan)', 5.0330, 100.5830], ['Bagan Serai', 5.0108
 const ST = { baru: ['Baru', '#e3a019'], sah: ['Disahkan', '#2563a8'], masak: ['Dimasak', '#8b5cf6'], hantar: ['Dalam hantaran', '#0e9488'], selesai: ['Selesai', '#2f8f4e'], batal: ['Batal', '#9ca3af'] };
 const LIVE_SLOT = 'Segera (sesi live)';
 
+let needSlotSave = false;
 let store = null, me = null, guestUid = null, S = { ...DEF }, LV = {};
 let all = [], mine = [], selId = null, unsubMine = null, unsubAll = null, unsubDaily = null, daily = {};
-const q = { set: 1, ala: 0, teh: 0 }; const parts = { peha: 1, dada: 0 };
+const q = { set: 1, ala: 0, teh: 0 }; const parts = { peha: 1, dada: 0 }; const style = { ori: 1, cri: 0 };
 let method = 'pickup', pos = null, buyerPos = null, otype = 'pre', authMode = 'in';
 
 /* ---------------- util ---------------- */
@@ -163,6 +164,9 @@ function syncParts() {
   if (sum < pax) parts.peha += pax - sum;
   while (parts.peha + parts.dada > pax) { if (parts.dada > 0) parts.dada--; else parts.peha--; }
   $('#pPeha').textContent = parts.peha; $('#pDada').textContent = parts.dada; $('#partPax').textContent = pax;
+  if (style.ori + style.cri < pax) style.ori += pax - style.ori - style.cri;
+  while (style.ori + style.cri > pax) { if (style.cri > 0) style.cri--; else style.ori--; }
+  $('#sOri').textContent = style.ori; $('#sCri').textContent = style.cri; $('#stylePax').textContent = pax;
   $('#partBox').classList.toggle('hide', pax === 0);
 }
 function drawMenu() {
@@ -187,7 +191,7 @@ function drawSummary() {
   syncParts();
   const lines = [q.set && [`${q.set} × Set + Teh Nekman`, q.set * S.priceSet], q.ala && [`${q.ala} × Nasi Ayam Gepuk`, q.ala * S.priceAla], q.teh && [`${q.teh} × Teh Tarik tambahan`, q.teh * S.priceTeh]].filter(Boolean);
   $('#chit').innerHTML = `<table>${lines.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${rm(b)}</td></tr>`).join('') || '<tr><td class="note">Belum pilih menu</td><td></td></tr>'}
-  ${q.set + q.ala ? `<tr><td class="note">Bahagian: Peha ${parts.peha} · Dada ${parts.dada}</td><td></td></tr>` : ''}
+  ${q.set + q.ala ? `<tr><td class="note">Bahagian: Peha ${parts.peha} · Dada ${parts.dada}<br>Jenis: Original ${style.ori} · Crispy ${style.cri}</td><td></td></tr>` : ''}
   <tr><td>${method === 'pickup' ? 'Ambil: ' + esc($('#pickPt').value) : 'Caj hantar' + (c.km != null ? ` (${c.km.toFixed(1)} km)` : '')}</td><td>${method === 'pickup' ? 'Percuma' : c.km == null ? '—' : c.ok ? rm(c.fee) : 'Luar kawasan'}</td></tr>
   <tr class="tot"><td>Jumlah</td><td>${rm(c.total)}</td></tr></table>`;
   if (method === 'delivery') $('#distOut').innerHTML = !pos ? '<span class="note">Masukkan lokasi untuk kira jarak dan caj hantar.</span>' : c.ok ? `<span class="pill in">${c.km.toFixed(1)} km dari gerai · caj ${rm(c.fee)}</span>` : `<span class="pill out">${c.km.toFixed(1)} km · di luar kawasan ${maxR()} km</span> <span class="note">Sila pilih ambil sendiri atau WhatsApp kedai.</span>`;
@@ -202,7 +206,7 @@ function drawSummary() {
 function newId(date) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; const b = new Uint8Array(5); (crypto.getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => b[i] = Math.random() * 256)); b.forEach(x => r += a[x % a.length]); return 'NK' + date.slice(2).replace(/-/g, '') + '-' + r; }
 function buildOrder(uid) {
   const c = calc(), now = new Date().toISOString(), date = $('#dDate').value;
-  return { id: newId(date), uid, email: me ? me.email : '', date, slot: $('#dSlot').value, method, set: q.set, ala: q.ala, teh: q.teh, peha: parts.peha, dada: parts.dada, pax: c.pax, food: c.food, fee: c.fee, total: c.total,
+  return { id: newId(date), uid, email: me ? me.email : '', date, slot: $('#dSlot').value, method, set: q.set, ala: q.ala, teh: q.teh, peha: parts.peha, dada: parts.dada, ori: style.ori, cri: style.cri, pax: c.pax, food: c.food, fee: c.fee, total: c.total,
     name: $('#cName').value.trim(), phone: $('#cPhone').value.trim(), addr: method === 'delivery' ? $('#cAddr').value.trim() : '', area: $('#area').value,
     lat: method === 'delivery' && pos ? +pos.lat.toFixed(6) : null, lng: method === 'delivery' && pos ? +pos.lng.toFixed(6) : null, km: method === 'delivery' && c.km != null ? +c.km.toFixed(2) : null,
     bLat: buyerPos ? +buyerPos.lat.toFixed(6) : null, bLng: buyerPos ? +buyerPos.lng.toFixed(6) : null, bAcc: buyerPos ? buyerPos.acc : null, bKm: buyerPos ? +hav(S.lat, S.lng, buyerPos.lat, buyerPos.lng).toFixed(2) : null,
@@ -212,7 +216,7 @@ function buildOrder(uid) {
 const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function waText(o) {
   const { log, uid, email, ...lite } = o;
-  return `*Tempahan Ayam Gepuk Nekman*\nNo: ${o.id}\nNama: ${o.name}\nTel: ${o.phone}\nTarikh: ${dLabel(o.date)}, ${o.slot}\n${o.set ? o.set + ' x Set + Teh Nekman\n' : ''}${o.ala ? o.ala + ' x Nasi Ayam Gepuk\n' : ''}${o.teh ? o.teh + ' x Teh Tarik\n' : ''}Bahagian: Peha ${o.peha || 0}, Dada ${o.dada || 0}\n${o.type === 'live' ? '(SESI LIVE HARI INI)\n' : ''}${o.method === 'pickup' ? 'Ambil (percuma): ' + (o.pickup || 'Gerai') : 'Hantar: ' + o.addr + (o.lat ? `\nPin: https://www.google.com/maps?q=${o.lat},${o.lng} (${o.km} km)` : '')}\nBayaran: ${o.pay === 'QR' ? 'QR DuitNow (ruj: ' + (o.payRef || '-') + ')' : 'Tunai (COD)'}\nJumlah: ${rm(o.total)}${o.note ? '\nCatatan: ' + o.note : ''}\n\nKOD:${b64(lite)}`;
+  return `*Tempahan Ayam Gepuk Nekman*\nNo: ${o.id}\nNama: ${o.name}\nTel: ${o.phone}\nTarikh: ${dLabel(o.date)}, ${o.slot}\n${o.set ? o.set + ' x Set + Teh Nekman\n' : ''}${o.ala ? o.ala + ' x Nasi Ayam Gepuk\n' : ''}${o.teh ? o.teh + ' x Teh Tarik\n' : ''}Bahagian: Peha ${o.peha || 0}, Dada ${o.dada || 0}\n${(o.ori != null || o.cri != null) ? `Jenis: Original ${o.ori || 0}, Crispy ${o.cri || 0}\n` : ''}${o.type === 'live' ? '(SESI LIVE HARI INI)\n' : ''}${o.method === 'pickup' ? 'Ambil (percuma): ' + (o.pickup || 'Gerai') : 'Hantar: ' + o.addr + (o.lat ? `\nPin: https://www.google.com/maps?q=${o.lat},${o.lng} (${o.km} km)` : '')}\nBayaran: ${o.pay === 'QR' ? 'QR DuitNow (ruj: ' + (o.payRef || '-') + ')' : 'Tunai (COD)'}\nJumlah: ${rm(o.total)}${o.note ? '\nCatatan: ' + o.note : ''}\n\nKOD:${b64(lite)}`;
 }
 function getGeo() {
   return new Promise((res, rej) => {
@@ -293,6 +297,7 @@ function drawMine() {
 function view() { const d = $('#aDate').value, sl = $('#aSlot').value, t = $('#aQ').value.trim().toLowerCase(); return all.filter(o => o.date === d && (!sl || o.slot === sl) && (!t || [o.name, o.phone, o.id].join(' ').toLowerCase().includes(t))); }
 function drawAdmin() {
   if (!(me && me.isAdmin)) return;
+  if (needSlotSave) { needSlotSave = false; store.saveSettings({ ...S }).catch(() => { needSlotSave = true; }); }
   initAdminMap();
   const L = view(), live = L.filter(o => o.status !== 'batal');
   const sum = k => live.reduce((a, o) => a + (+o[k] || 0), 0), pax = sum('pax'), teh = sum('set') + sum('teh'), unpaid = live.filter(o => !o.paid).reduce((a, o) => a + (+o.total || 0), 0);
@@ -303,14 +308,14 @@ function drawAdmin() {
   const B = [[0, 5], [5, 10], [10, 15], [15, 20], [20, 25], [25, 1e9]], cnt = B.map(([a, b]) => dem.filter(o => (o._km > a && o._km <= b) || (a === 0 && o._km === 0))); const mx = Math.max(1, ...cnt.map(x => x.length));
   $('#bars').innerHTML = B.map(([a, b], i) => `<div class="b"><span>${b > 1e8 ? '> 25 km' : a + '–' + b + ' km'}</span><span class="t"><i style="width:${cnt[i].length / mx * 100}%;${b > 15 ? 'background:var(--gold)' : ''}"></i></span><span>${cnt[i].length} · ${cnt[i].reduce((s, o) => s + (+o.pax || 0), 0)} pax</span></div>`).join('') + `<p class="note">Pembeli dengan lokasi: <b>${dem.length}</b> daripada ${live.length} · dalam 15 km: <b>${dem.filter(o => o._km <= 15).length}</b> · ambil sendiri: <b>${live.filter(o => o.method === 'pickup').length}</b></p>`;
   const slots = [...new Set(live.map(o => o.slot))];
-  $('#prep').innerHTML = slots.length ? `<div class="scroll"><table class="list"><thead><tr><th>Slot</th><th>Set</th><th>Ala carte</th><th>Peha</th><th>Dada</th><th>Teh</th><th>Pax</th></tr></thead><tbody>${slots.map(s => { const x = live.filter(o => o.slot === s), f = k => x.reduce((a, o) => a + (+o[k] || 0), 0); return `<tr><td>${esc(s)}</td><td class="n">${f('set')}</td><td class="n">${f('ala')}</td><td class="n"><b>${f('peha')}</b></td><td class="n"><b>${f('dada')}</b></td><td class="n">${f('set') + f('teh')}</td><td class="n"><b>${f('pax')}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Tiada pesanan untuk tarikh ini.</p>';
+  $('#prep').innerHTML = slots.length ? `<div class="scroll"><table class="list"><thead><tr><th>Slot</th><th>Set</th><th>Ala carte</th><th>Peha</th><th>Dada</th><th>Original</th><th>Crispy</th><th>Teh</th><th>Pax</th></tr></thead><tbody>${slots.map(s => { const x = live.filter(o => o.slot === s), f = k => x.reduce((a, o) => a + (+o[k] || 0), 0); return `<tr><td>${esc(s)}</td><td class="n">${f('set')}</td><td class="n">${f('ala')}</td><td class="n"><b>${f('peha')}</b></td><td class="n"><b>${f('dada')}</b></td><td class="n"><b>${x.reduce((a, o) => a + (o.ori != null || o.cri != null ? +o.ori || 0 : +o.pax || 0), 0)}</b></td><td class="n"><b>${f('cri')}</b></td><td class="n">${f('set') + f('teh')}</td><td class="n"><b>${f('pax')}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Tiada pesanan untuk tarikh ini.</p>';
   $('#route').innerHTML = slots.map(s => { let left = del.filter(o => o.slot === s && o.status !== 'selesai'), cur = { lat: S.lat, lng: S.lng }, seq = [];
     while (left.length) { left.sort((a, b) => hav(cur.lat, cur.lng, a.lat, a.lng) - hav(cur.lat, cur.lng, b.lat, b.lng)); cur = left.shift(); seq.push(cur); }
     if (!seq.length) return ''; const url = 'https://www.google.com/maps/dir/' + [`${S.lat},${S.lng}`, ...seq.slice(0, 9).map(o => `${+o.lat},${+o.lng}`)].join('/');
     return `<div style="margin-top:8px"><b>${esc(s)}</b><ol class="route">${seq.map(o => `<li>${esc(o.name)} <span class="note">${esc(o.km)} km · ${o.pax} pax</span></li>`).join('')}</ol><a class="btn alt" href="${esc(url)}" target="_blank" rel="noopener">Buka laluan di Google Maps${seq.length > 9 ? ' (9 pertama)' : ''}</a></div>`; }).join('') || '<p class="note">Tiada penghantaran tertunggak.</p>';
   $('#tbl tbody').innerHTML = [...L].sort((a, b) => (a.km ?? -1) - (b.km ?? -1)).map(o => `<tr data-id="${esc(o.id)}" class="${o.id === selId ? 'sel' : ''}"><td><b>${esc(o.id)}</b><div class="note">${o.src === 'wa' ? 'WhatsApp' : 'Web'}</div></td>
   <td><span class="name">${esc(o.name)}</span><div class="note">${esc(o.phone)}</div><details><summary class="note">Butiran & jejak</summary>${o.addr ? `<p>${esc(o.addr)}</p>` : ''}${o.bLat != null ? `<p class="note"><a href="https://www.google.com/maps?q=${+o.bLat},${+o.bLng}" target="_blank" rel="noopener">Lokasi pembeli semasa menempah</a> · ${esc(o.bKm)} km dari gerai</p>` : '<p class="note">Lokasi pembeli: tiada</p>'}${o.note ? `<p><i>${esc(o.note)}</i></p>` : ''}<div class="note">${(o.log || []).map(l => esc((ST[l.s] || [l.s])[0] + ' · ' + new Date(l.t).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))).join('<br>')}</div></details></td>
-  <td>${o.set ? o.set + ' set<br>' : ''}${o.ala ? o.ala + ' ala carte<br>' : ''}${o.teh ? o.teh + ' teh<br>' : ''}${(o.peha || o.dada) ? `<span class="pill">P ${+o.peha || 0} · D ${+o.dada || 0}</span>` : ''}</td><td>${esc(o.slot)}</td>
+  <td>${o.set ? o.set + ' set<br>' : ''}${o.ala ? o.ala + ' ala carte<br>' : ''}${o.teh ? o.teh + ' teh<br>' : ''}${(o.peha || o.dada) ? `<span class="pill">P ${+o.peha || 0} · D ${+o.dada || 0}</span>` : ''}${(o.ori || o.cri) ? ` <span class="pill">Ori ${+o.ori || 0} · Cri ${+o.cri || 0}</span>` : ''}</td><td>${esc(o.slot)}</td>
   <td class="n">${o.method === 'pickup' ? 'Ambil · ' + esc(o.pickup || 'Gerai') : esc((o.km ?? '?') + ' km')}${o.type === 'live' ? '<div class="pill out">Live</div>' : ''}</td><td class="n"><b>${rm(o.total)}</b></td>
   <td><button type="button" class="btn alt" data-paid="${esc(o.id)}" style="min-height:36px;padding:4px 10px">${o.paid ? '✓ Dibayar' : o.pay === 'QR' ? 'QR · belum sah' : 'Tunai · belum bayar'}</button>${o.payRef ? `<div class="note">Ruj: ${esc(o.payRef)}</div>` : ''}${o.receipt ? `<button type="button" class="btn alt" data-rc="${esc(o.id)}" style="min-height:32px;padding:2px 10px;margin-top:4px">Lihat resit</button>` : ''}</td>
   <td><select data-st="${esc(o.id)}" style="min-width:9em" aria-label="Status ${esc(o.id)}">${Object.entries(ST).map(([k, [n]]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
@@ -347,7 +352,7 @@ async function importWA() {
   for (const m of ms) { try {
     const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!o.id || all.some(x => x.id === o.id)) continue;
     const now = new Date().toISOString();
-    const clean = { id: String(o.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 24), uid: me.uid, email: '', date: String(o.date).slice(0, 10), slot: String(o.slot || ''), method: o.method === 'pickup' ? 'pickup' : 'delivery', set: +o.set || 0, ala: +o.ala || 0, teh: +o.teh || 0, peha: +o.peha || 0, dada: +o.dada || 0, pax: +o.pax || 0, food: +o.food || 0, fee: +o.fee || 0, total: +o.total || 0,
+    const clean = { id: String(o.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 24), uid: me.uid, email: '', date: String(o.date).slice(0, 10), slot: String(o.slot || ''), method: o.method === 'pickup' ? 'pickup' : 'delivery', set: +o.set || 0, ala: +o.ala || 0, teh: +o.teh || 0, peha: +o.peha || 0, dada: +o.dada || 0, ori: +o.ori || 0, cri: +o.cri || 0, pax: +o.pax || 0, food: +o.food || 0, fee: +o.fee || 0, total: +o.total || 0,
       name: String(o.name || '').slice(0, 80), phone: String(o.phone || '').slice(0, 20), addr: String(o.addr || '').slice(0, 300), area: '', lat: o.lat == null ? null : +o.lat, lng: o.lng == null ? null : +o.lng, km: o.lat == null ? null : +hav(S.lat, S.lng, +o.lat, +o.lng).toFixed(2),
       bLat: o.bLat == null ? null : +o.bLat, bLng: o.bLng == null ? null : +o.bLng, bAcc: o.bAcc == null ? null : +o.bAcc, bKm: o.bLat == null ? null : +hav(S.lat, S.lng, +o.bLat, +o.bLng).toFixed(2),
       type: o.type === 'live' ? 'live' : 'pre', pickup: String(o.pickup || ''), pay: o.pay === 'QR' ? 'QR' : 'COD', payRef: String(o.payRef || '').slice(0, 40), receipt: false, paid: false, note: String(o.note || '').slice(0, 200), status: 'baru', src: 'wa', createdAt: String(o.createdAt || now), log: [{ s: 'baru', t: now }] };
@@ -357,7 +362,7 @@ async function importWA() {
   if (!n) return toast('Tiada pesanan baharu (mungkin sudah diimport)');
   $('#imp').value = ''; toast(n + ' pesanan diimport'); $('#aDate').value = first.date; drawAdmin();
 }
-function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup', 'name', 'phone', 'addr', 'lat', 'lng', 'km', 'set', 'ala', 'teh', 'peha', 'dada', 'pax', 'food', 'fee', 'total', 'pay', 'payRef', 'paid', 'status', 'bLat', 'bLng', 'bKm', 'note']; return '﻿' + [H.join(',')].concat(view().map(o => H.map(h => '"' + String(o[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\r\n'); }
+function csvText() { const H = ['id', 'date', 'slot', 'type', 'method', 'pickup', 'name', 'phone', 'addr', 'lat', 'lng', 'km', 'set', 'ala', 'teh', 'peha', 'dada', 'ori', 'cri', 'pax', 'food', 'fee', 'total', 'pay', 'payRef', 'paid', 'status', 'bLat', 'bLng', 'bKm', 'note']; return '﻿' + [H.join(',')].concat(view().map(o => H.map(h => '"' + String(o[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\r\n'); }
 function csvCopy() { navigator.clipboard.writeText(csvText().slice(1)).then(() => toast('CSV disalin, tampal ke Excel')).catch(() => toast('Tidak dapat salin')); }
 function csvDownload() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText()], { type: 'text/csv;charset=utf-8' })); a.download = `nekman-${$('#aDate').value || 'pesanan'}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 
@@ -688,6 +693,8 @@ function bind() {
 
   $('#partBox').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b) return; const k = b.dataset.p, o = k === 'peha' ? 'dada' : 'peha', d = +b.dataset.d;
     if (d > 0 && parts[o] > 0) { parts[k]++; parts[o]--; } else if (d < 0 && parts[k] > 0) { parts[k]--; parts[o]++; } drawSummary(); };
+  $('#styleBox').onclick = e => { const b = e.target.closest('button[data-s]'); if (!b) return; const k = b.dataset.s, o = k === 'ori' ? 'cri' : 'ori', d = +b.dataset.d;
+    if (d > 0 && style[o] > 0) { style[k]++; style[o]--; } else if (d < 0 && style[k] > 0) { style[k]--; style[o]++; } drawSummary(); };
   $('#menu').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.dataset.k; q[k] = Math.max(0, Math.min(50, q[k] + +b.dataset.d)); drawMenu(); drawSummary(); };
   $('#method').onclick = e => { const b = e.target.closest('button'); if (!b || b.classList.contains('hide')) return; if (b.dataset.v === 'delivery' && !S.delivery) return; setMethod(b.dataset.v); drawSummary(); };
   $('#pickPt').onchange = drawSummary;
@@ -800,8 +807,8 @@ async function main() {
     $('#submit').disabled = true; $('#formMsg').textContent = 'Tempahan tidak dapat dihantar sehingga sambungan pulih.';
     return;
   }
-  if (store.mode === 'demo') { $('#modeTag').textContent = 'MOD DEMO'; $('#modeTag').classList.remove('hide'); $('#demoNote').textContent = 'Mod demo: data disimpan dalam pelayar peranti ini sahaja. Akaun admin: admin@nekman.my / Nekman@2026. Pembeli tidak perlu log masuk. Sambung Firebase (lihat README) supaya semua pengguna berkongsi data.'; }
-  store.watchSettings(s => { S = { ...DEF, ...(s || {}) }; applyDelivery(); drawGeo(); drawClosed(); refreshAd(); fillDates(); drawMenu(); drawSummary(); setForm(); syncPickMap(); drawAdmin(); drawLive(); });
+  if (store.mode === 'demo') { $('#modeTag').textContent = 'MOD DEMO'; $('#modeTag').classList.remove('hide'); $('#demoNote').textContent = 'Mod demo: data disimpan dalam pelayar peranti ini sahaja. Daftar akaun admin melalui butang Admin. Pembeli tidak perlu log masuk. Sambung Firebase (lihat README) supaya semua pengguna berkongsi data.'; }
+  store.watchSettings(s => { S = { ...DEF, ...(s || {}) }; if ((+S.slotsVer || 0) < DEF.slotsVer) { S.slots = DEF.slots.slice(); S.slotsVer = DEF.slotsVer; needSlotSave = true; } applyDelivery(); drawGeo(); drawClosed(); refreshAd(); fillDates(); drawMenu(); drawSummary(); setForm(); syncPickMap(); drawAdmin(); drawLive(); });
   store.watchLive(l => { LV = l || {}; drawLive(); syncReserved(); saveDailyFromLive(); if (adType === 'live') refreshAd(); });
   recallBuyer();
   if (store.mode === 'demo') guestUid = localGuestId();
